@@ -60,7 +60,7 @@ only fixed arrays, raw pointers, structs with small constructors, recursion, and
 
 **Phase 2** is the web GUI in `vite-app/`: a TypeScript port of the same simulation (same seed,
 constants, rules and hand-written structures) rendered with React 19, Tailwind 4 and shadcn/ui.
-Eight pages (Dashboard, Topology, Events, Detection, Alerts, Investigation, Analytics, System)
+Nine pages (Dashboard, Topology, Events, Detection, Alerts, Investigation, Analytics, Dry run, System)
 cover the whole pipeline interactively. See [`vite-app/README.md`](vite-app/README.md) for build
 and run instructions.
 

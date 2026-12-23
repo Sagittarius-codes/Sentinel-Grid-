@@ -136,6 +136,8 @@ export interface HistoryNode {
   newAnalyst: number;
   oldResolvedTime: number;
   newResolvedTime: number;
+  oldSimNow: number;
+  newSimNow: number;
   time: number;
   next: HistoryNode | null;
 }
@@ -1038,10 +1040,11 @@ export function analystRingNext(): number {
 // =========================== history stack ================================
 
 export function historyPush(action: string, alertId: number, oldStatus: number, newStatus: number,
-  oldAnalyst: number, newAnalyst: number, oldResolvedTime: number, newResolvedTime: number, time: number): void {
+  oldAnalyst: number, newAnalyst: number, oldResolvedTime: number, newResolvedTime: number,
+  oldSimNow: number, newSimNow: number, time: number): void {
   state.historyTop = {
     action, alertId, oldStatus, newStatus, oldAnalyst, newAnalyst,
-    oldResolvedTime, newResolvedTime, time, next: state.historyTop,
+    oldResolvedTime, newResolvedTime, oldSimNow, newSimNow, time, next: state.historyTop,
   };
   state.historyCount++;
 }
@@ -1370,7 +1373,7 @@ export function processNextAlert(): number {
     a.status = ALERT_INVESTIGATING;
     a.analyst = analyst;
     a.resolvedTime = -1;
-    historyPush("Alert investigated", a.id, ALERT_OPEN, ALERT_INVESTIGATING, oldAnalyst, a.analyst, -1, -1, state.simNow);
+    historyPush("Alert investigated", a.id, ALERT_OPEN, ALERT_INVESTIGATING, oldAnalyst, a.analyst, -1, -1, state.simNow, state.simNow, state.simNow);
     return idx;
   }
   return -1;
@@ -1385,6 +1388,7 @@ export function updateAlertStatus(alertIndex: number, newStatus: number): boolea
   const oldStatus = a.status;
   const oldAnalyst = a.analyst;
   const oldResolved = a.resolvedTime;
+  const oldSimNow = state.simNow;
   let newAnalyst = a.analyst;
   let newResolved = a.resolvedTime;
   let action: string;
@@ -1406,7 +1410,7 @@ export function updateAlertStatus(alertIndex: number, newStatus: number): boolea
   a.status = newStatus;
   a.analyst = newAnalyst;
   a.resolvedTime = newResolved;
-  historyPush(action, a.id, oldStatus, newStatus, oldAnalyst, newAnalyst, oldResolved, newResolved, state.simNow);
+  historyPush(action, a.id, oldStatus, newStatus, oldAnalyst, newAnalyst, oldResolved, newResolved, oldSimNow, state.simNow, state.simNow);
   rebuildAlertHeap();
   return true;
 }
@@ -1420,6 +1424,7 @@ export function undoLastAlertAction(): boolean {
   a.status = h.oldStatus;
   a.analyst = h.oldAnalyst;
   a.resolvedTime = h.oldResolvedTime;
+  state.simNow = h.oldSimNow; // closing an alert advanced the clock; undo rewinds it
   rebuildAlertHeap();
   return true;
 }
