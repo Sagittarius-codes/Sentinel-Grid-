@@ -60,7 +60,8 @@ export default function App() {
     <div className="scanlines flex h-svh overflow-hidden bg-background text-foreground">
       <aside className="flex w-[224px] shrink-0 flex-col border-r border-border/60 bg-sidebar px-4 py-5">
         <div className="flex items-center gap-2.5">
-          <div className="flex size-10 items-center justify-center rounded-xl bg-neon text-sm font-extrabold text-primary-foreground">SG</div>
+          <img src="/sentinel-grid-logo-blue.jpg" alt="Sentinel Grid" className="sg-logo-blue size-10 shrink-0 rounded-xl object-cover ring-1 ring-neon/30" />
+          <img src="/sentinel-grid-logo-green.jpg" alt="Sentinel Grid" className="sg-logo-green size-10 shrink-0 rounded-xl object-cover ring-1 ring-neon/30" />
           <div>
             <div className="text-[17px] leading-tight font-extrabold tracking-tight text-foreground">Sentinel Grid</div>
             <div className="text-[10px] font-semibold text-muted-foreground">IDS SIMULATOR · WEB</div>

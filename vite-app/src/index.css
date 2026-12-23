@@ -61,6 +61,9 @@ html[data-accent="blue"] {
 html[data-accent="green"] {
     --neon-h: 152;
 }
+.sg-logo-green { display: none; }
+html[data-accent="green"] .sg-logo-blue { display: none; }
+html[data-accent="green"] .sg-logo-green { display: block; }
 
 :root {
     --radius: 0.625rem;
