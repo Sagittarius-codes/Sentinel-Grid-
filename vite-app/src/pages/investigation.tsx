@@ -183,7 +183,7 @@ export function InvestigationPage() {
               <p className="text-[11px] font-semibold text-sky-300">
                 {prefixMatches.length === 0 ? `No observed IP starts with '${prefixSearched}'.` : `Prefix '${prefixSearched}' matched ${prefixMatches.length} observed IP address(es):`}
               </p>
-              <ul className="max-h-[260px] overflow-auto rounded-lg border border-border/60 bg-[#0a1120] p-1 font-mono text-[11px]">
+              <ul className="max-h-[260px] overflow-auto rounded-lg border border-border/60 bg-muted/40 p-1 font-mono text-[11px]">
                 {prefixMatches.map((ip) => {
                   const e = core.hashFind(ip);
                   return <li key={ip} className="flex justify-between gap-2 px-2 py-1"><span>{ip}</span><span className="text-muted-foreground">events {core.hashEventCount(ip)} · alerts {e?.alertCount ?? 0}{core.isSuspiciousSource(ip) ? " · indicator" : ""}</span></li>;
@@ -202,7 +202,7 @@ export function InvestigationPage() {
                   {s.devices.map((d) => <option key={d.id} value={d.id}>{d.id}</option>)}
                 </select>
               </div>
-              <pre className="max-h-[120px] overflow-auto rounded-lg border border-border/60 bg-[#081020] p-2 font-mono text-[10px] whitespace-pre-wrap text-slate-300">{neighbors.lines.join("\n")}</pre>
+              <pre className="max-h-[120px] overflow-auto rounded-lg border border-border/60 bg-background/60 p-2 font-mono text-[10px] whitespace-pre-wrap text-muted-foreground">{neighbors.lines.join("\n")}</pre>
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <span className="text-muted-foreground">From</span>
                 <select className="rounded-md border border-border bg-background px-2 py-1.5" value={pathFrom} onChange={(e) => setPathFrom(e.target.value)}>
@@ -213,7 +213,7 @@ export function InvestigationPage() {
                   {s.devices.map((d) => <option key={d.id} value={d.id}>{d.id}</option>)}
                 </select>
               </div>
-              <pre className="max-h-[200px] overflow-auto rounded-lg border border-border/60 bg-[#081020] p-2 font-mono text-[10px] whitespace-pre-wrap text-slate-300">{path.lines.join("\n")}</pre>
+              <pre className="max-h-[200px] overflow-auto rounded-lg border border-border/60 bg-background/60 p-2 font-mono text-[10px] whitespace-pre-wrap text-muted-foreground">{path.lines.join("\n")}</pre>
             </CardContent>
           </Card>
         </div>
@@ -263,7 +263,7 @@ export function InvestigationPage() {
               </div>
               {reportText && (
                 <>
-                  <pre className="max-h-[280px] overflow-auto rounded-lg border border-border/60 bg-[#0a1424] p-3 font-mono text-[10px] whitespace-pre-wrap text-slate-300">{reportText}</pre>
+                  <pre className="max-h-[280px] overflow-auto rounded-lg border border-border/60 bg-muted/40 p-3 font-mono text-[10px] whitespace-pre-wrap text-muted-foreground">{reportText}</pre>
                   <Button variant="outline" size="sm" className="w-full" onClick={downloadReport}>Download {core.incidentReportFileName(reportIp)}</Button>
                 </>
               )}

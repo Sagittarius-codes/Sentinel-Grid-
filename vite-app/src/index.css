@@ -8,6 +8,7 @@
 @theme inline {
     --font-heading: var(--font-sans);
     --font-sans: 'Geist Variable', sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, 'Cascadia Code', Consolas, monospace;
     --color-sidebar-ring: var(--sidebar-ring);
     --color-sidebar-border: var(--sidebar-border);
     --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
@@ -39,6 +40,10 @@
     --color-card: var(--card);
     --color-foreground: var(--foreground);
     --color-background: var(--background);
+    --color-neon: var(--neon);
+    --color-neon-bright: var(--neon-bright);
+    --color-neon-dim: var(--neon-dim);
+    --color-neon-soft: var(--neon-soft);
     --radius-sm: calc(var(--radius) * 0.6);
     --radius-md: calc(var(--radius) * 0.8);
     --radius-lg: var(--radius);
@@ -48,123 +53,202 @@
     --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-:root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.708 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.708 0 0);
+/* Accent hue: blue = "batman tech", green = "matrix".
+   Every neon token derives from --neon-h, so one attribute switches the theme. */
+html[data-accent="blue"] {
+    --neon-h: 245;
+}
+html[data-accent="green"] {
+    --neon-h: 152;
 }
 
+:root {
+    --radius: 0.625rem;
+    --neon-h: 245;
+
+    /* Light mode: clean white console with an accent-tinted primary. */
+    --background: oklch(0.985 0.004 250);
+    --foreground: oklch(0.2 0.02 250);
+    --card: oklch(1 0 0);
+    --card-foreground: oklch(0.2 0.02 250);
+    --popover: oklch(1 0 0);
+    --popover-foreground: oklch(0.2 0.02 250);
+    --primary: oklch(0.52 0.19 var(--neon-h));
+    --primary-foreground: oklch(0.99 0 0);
+    --secondary: oklch(0.955 0.008 250);
+    --secondary-foreground: oklch(0.25 0.02 250);
+    --muted: oklch(0.955 0.008 250);
+    --muted-foreground: oklch(0.48 0.02 250);
+    --accent: oklch(0.945 0.02 var(--neon-h));
+    --accent-foreground: oklch(0.25 0.03 250);
+    --destructive: oklch(0.58 0.22 27);
+    --border: oklch(0.9 0.01 250);
+    --input: oklch(0.9 0.01 250);
+    --ring: oklch(0.52 0.19 var(--neon-h));
+    --chart-1: oklch(0.52 0.19 var(--neon-h));
+    --chart-2: oklch(0.62 0.16 190);
+    --chart-3: oklch(0.6 0.16 300);
+    --chart-4: oklch(0.68 0.16 80);
+    --chart-5: oklch(0.6 0.2 27);
+    --sidebar: oklch(0.975 0.006 250);
+    --sidebar-foreground: oklch(0.25 0.02 250);
+    --sidebar-primary: oklch(0.52 0.19 var(--neon-h));
+    --sidebar-primary-foreground: oklch(0.99 0 0);
+    --sidebar-accent: oklch(0.93 0.03 var(--neon-h));
+    --sidebar-accent-foreground: oklch(0.25 0.03 250);
+    --sidebar-border: oklch(0.9 0.01 250);
+    --sidebar-ring: oklch(0.52 0.19 var(--neon-h));
+
+    --neon: oklch(0.52 0.19 var(--neon-h));
+    --neon-bright: oklch(0.42 0.2 var(--neon-h));
+    --neon-dim: oklch(0.52 0.19 var(--neon-h) / 0.1);
+    --neon-soft: oklch(0.52 0.19 var(--neon-h) / 0.18);
+    --grid-line: oklch(0.2 0.02 250 / 0.055);
+}
+
+/* Dark mode: the Sentinel Grid SOC palette - deep navy panels, neon accents. */
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.205 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.205 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.922 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.704 0.191 22.216);
-    --border: oklch(1 0 0 / 10%);
-    --input: oklch(1 0 0 / 15%);
-    --ring: oklch(0.556 0 0);
-    --chart-1: oklch(0.87 0 0);
-    --chart-2: oklch(0.556 0 0);
-    --chart-3: oklch(0.439 0 0);
-    --chart-4: oklch(0.371 0 0);
-    --chart-5: oklch(0.269 0 0);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.488 0.243 264.376);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(1 0 0 / 10%);
-    --sidebar-ring: oklch(0.556 0 0);
+    --background: #070b14;
+    --foreground: #e8eef8;
+    --card: #0d1424;
+    --card-foreground: #e8eef8;
+    --popover: #0d1424;
+    --popover-foreground: #e8eef8;
+    --primary: oklch(0.78 0.18 var(--neon-h));
+    --primary-foreground: #03121e;
+    --secondary: #111b2e;
+    --secondary-foreground: #e8eef8;
+    --muted: #111b2e;
+    --muted-foreground: #8596b0;
+    --accent: #16243d;
+    --accent-foreground: #e8f6ff;
+    --destructive: #f87171;
+    --border: #1c2944;
+    --input: #1e2c47;
+    --ring: oklch(0.78 0.18 var(--neon-h));
+    --chart-1: oklch(0.78 0.18 var(--neon-h));
+    --chart-2: #22d3ee;
+    --chart-3: #fbbf24;
+    --chart-4: #fb7185;
+    --chart-5: #34d399;
+    --sidebar: #080d18;
+    --sidebar-foreground: #93a4bf;
+    --sidebar-primary: oklch(0.78 0.18 var(--neon-h));
+    --sidebar-primary-foreground: #03121e;
+    --sidebar-accent: #11243d;
+    --sidebar-accent-foreground: #e8f6ff;
+    --sidebar-border: #16223a;
+    --sidebar-ring: oklch(0.78 0.18 var(--neon-h));
+
+    --neon: oklch(0.78 0.18 var(--neon-h));
+    --neon-bright: oklch(0.88 0.19 var(--neon-h));
+    --neon-dim: oklch(0.78 0.18 var(--neon-h) / 0.1);
+    --neon-soft: oklch(0.78 0.18 var(--neon-h) / 0.18);
+    --grid-line: oklch(0.9 0.02 250 / 0.05);
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
-    }
-  body {
-    @apply bg-background text-foreground;
-    }
+  }
   html {
     @apply font-sans;
-    }
-}
-/* Sentinel Grid SOC palette: deep navy panels, cyan accents.
-   Applied to :root as well so the app is always dark (the theme toggle only
-   switches between identical dark palettes). */
-:root, .dark {
-  --background: #070b14;
-  --foreground: #e8eef8;
-  --card: #0d1424;
-  --card-foreground: #e8eef8;
-  --popover: #0d1424;
-  --popover-foreground: #e8eef8;
-  --primary: #0ea5e9;
-  --primary-foreground: #03121e;
-  --secondary: #111b2e;
-  --secondary-foreground: #e8eef8;
-  --muted: #111b2e;
-  --muted-foreground: #8596b0;
-  --accent: #16243d;
-  --accent-foreground: #e8f6ff;
-  --destructive: #f87171;
-  --border: #1c2944;
-  --input: #1e2c47;
-  --ring: #38bdf8;
-  --chart-1: #38bdf8;
-  --chart-2: #22d3ee;
-  --chart-3: #fbbf24;
-  --chart-4: #fb7185;
-  --chart-5: #34d399;
-  --sidebar: #080d18;
-  --sidebar-foreground: #93a4bf;
-  --sidebar-primary: #0ea5e9;
-  --sidebar-primary-foreground: #03121e;
-  --sidebar-accent: #11243d;
-  --sidebar-accent-foreground: #e8f6ff;
-  --sidebar-border: #16223a;
-  --sidebar-ring: #38bdf8;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    @apply text-foreground antialiased;
+    background-color: var(--background);
+    background-image:
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+    background-size: 34px 34px;
+    background-attachment: fixed;
+  }
+  ::selection {
+    background: var(--neon-soft);
+  }
+  ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: color-mix(in oklch, var(--foreground) 18%, transparent);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: var(--neon-soft);
+    background-clip: padding-box;
+  }
 }
 
-body {
-  background-color: var(--background);
+@layer components {
+  .neon-text {
+    color: var(--neon);
+    text-shadow: 0 0 14px color-mix(in oklch, var(--neon) 40%, transparent);
+  }
+  .glow-ring {
+    box-shadow: 0 0 0 1px color-mix(in oklch, var(--neon) 30%, transparent), 0 0 24px color-mix(in oklch, var(--neon) 22%, transparent);
+  }
+  .scanlines::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    background: repeating-linear-gradient(
+      to bottom,
+      transparent 0px,
+      transparent 3px,
+      oklch(0 0 0 / 4%) 3px,
+      oklch(0 0 0 / 4%) 4px
+    );
+    opacity: 0;
+  }
+  .dark .scanlines::after {
+    opacity: 1;
+  }
+  .btn-neon {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border px-3 text-sm font-medium transition-all duration-200;
+    border-color: color-mix(in oklch, var(--neon) 45%, transparent);
+    color: var(--neon);
+    background: var(--neon-dim);
+  }
+  .btn-neon:hover:not(:disabled) {
+    background: var(--neon-soft);
+    border-color: var(--neon);
+    box-shadow: 0 0 18px color-mix(in oklch, var(--neon) 35%, transparent);
+    transform: translateY(-1px);
+  }
+  .btn-neon:active:not(:disabled) {
+    transform: translateY(0);
+  }
+  .btn-neon:disabled {
+    @apply cursor-not-allowed opacity-40;
+  }
+  .chip {
+    @apply inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 font-mono text-[11px] tracking-wide;
+  }
+}
+
+@keyframes blink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.animate-blink {
+  animation: blink 1.6s ease-in-out infinite;
+}
+.animate-slide-up {
+  animation: slide-up 0.25s ease-out both;
 }

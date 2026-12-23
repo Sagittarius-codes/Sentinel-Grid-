@@ -153,7 +153,7 @@ export function AlertsPage() {
             <CardContent className="space-y-2 text-xs">
               {selected ? (
                 <>
-                  <div className="font-medium text-slate-200">{s.rules[selected.ruleId - 1]?.name}</div>
+                  <div className="font-medium text-foreground">{s.rules[selected.ruleId - 1]?.name}</div>
                   <div className="grid grid-cols-2 gap-x-3 gap-y-2">
                     {[
                       ["Source IP", selected.srcIp], ["Event", `#${selected.eventId}`],
@@ -185,7 +185,7 @@ export function AlertsPage() {
                 <Button variant="outline" size="sm" disabled={!selected} onClick={() => changeStatus(core.ALERT_FALSE_POSITIVE)}>False Positive</Button>
                 <Button variant="outline" size="sm" disabled={!selected} onClick={() => changeStatus(core.ALERT_OPEN)}>Reopen (Open)</Button>
               </div>
-              <p className="text-[10px] text-slate-500">Closing an alert advances the simulated analyst clock by 15 minutes and stores resolvedTime. Every accepted update pushes a history entry.</p>
+              <p className="text-[10px] text-muted-foreground">Closing an alert advances the simulated analyst clock by 15 minutes and stores resolvedTime. Every accepted update pushes a history entry.</p>
             </CardContent>
           </Card>
 
@@ -209,7 +209,7 @@ export function AlertsPage() {
             {unresolved.length === 0 ? "There are no unresolved alerts."
               : `${unresolved.length} unresolved alert(s); ${escalations.length} High/Critical alert(s) trigger escalation notifications.`}
           </p>
-          <pre className="max-h-[360px] overflow-auto rounded-lg border border-border/60 bg-[#081020] p-3 font-mono text-[11px] whitespace-pre-wrap text-slate-300">
+          <pre className="max-h-[360px] overflow-auto rounded-lg border border-border/60 bg-background/60 p-3 font-mono text-[11px] whitespace-pre-wrap text-muted-foreground">
 {unresolved.length === 0 ? "All alerts are Resolved or marked False Positive." : unresolved.map((a) => {
   const high = a.severity === core.SEV_HIGH || a.severity === core.SEV_CRITICAL;
   return `${high ? ">>> ESCALATION NOTIFICATION: " : "Alert unresolved: "}alert #${a.id} [${core.severityName(a.severity)}] ${s.rules[a.ruleId - 1]?.name}` +

@@ -7,7 +7,7 @@ interface BarChartProps {
 }
 
 /** Lightweight CSS bar chart (no charting dependency). */
-export function BarChart({ labels, values, color = "bg-sky-400", height = 150, showValues = true }: BarChartProps) {
+export function BarChart({ labels, values, color = "bg-neon", height = 150, showValues = true }: BarChartProps) {
   const max = Math.max(1, ...values);
   // Reserve room for the value and label lines; bars get explicit pixel
   // heights (percentage heights would not resolve inside a flex column).

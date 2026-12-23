@@ -107,7 +107,7 @@ export function SystemPage() {
         </CardContent>
       </Card>
 
-      <div className="rounded-lg border border-border/60 bg-[#0a1424] px-3 py-2 text-[11px] text-slate-300">{banner}</div>
+      <div className="rounded-lg border border-border/60 bg-muted/40 px-3 py-2 text-[11px] text-muted-foreground">{banner}</div>
 
       <div className="grid gap-4 xl:grid-cols-[3fr_2fr]">
         <div className="flex min-w-0 flex-col gap-4">
@@ -130,14 +130,14 @@ export function SystemPage() {
                   })}
                 </tbody>
               </table>
-              <p className="mt-2 text-[10px] text-slate-500">Reports are generated on demand from other pages: incident_&lt;ip&gt;.txt (Investigation), report_daily_D&lt;day&gt;.txt and report_weekly.txt (Analytics).</p>
+              <p className="mt-2 text-[10px] text-muted-foreground">Reports are generated on demand from other pages: incident_&lt;ip&gt;.txt (Investigation), report_daily_D&lt;day&gt;.txt and report_weekly.txt (Analytics).</p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader><CardTitle>Session action log</CardTitle></CardHeader>
             <CardContent>
-              <pre className="min-h-[84px] max-h-[150px] overflow-auto rounded-lg border border-border/60 bg-[#081020] p-3 font-mono text-[10px] whitespace-pre-wrap text-slate-300">
+              <pre className="min-h-[84px] max-h-[150px] overflow-auto rounded-lg border border-border/60 bg-background/60 p-3 font-mono text-[10px] whitespace-pre-wrap text-muted-foreground">
 {log.length ? log.join("\n") : "Save / load / reset results are logged here as well as shown above."}
               </pre>
             </CardContent>
@@ -178,7 +178,7 @@ export function SystemPage() {
           <Card>
             <CardHeader><CardTitle>Data notice</CardTitle></CardHeader>
             <CardContent className="text-[11px] leading-relaxed text-muted-foreground">
-              Sentinel Grid is a <span className="font-semibold text-slate-200">simulation</span>. Every device, IP address, event, alert and analyst is generated
+              Sentinel Grid is a <span className="font-semibold text-foreground">simulation</span>. Every device, IP address, event, alert and analyst is generated
               in-process using seed <span className="font-mono text-sky-400">20261223u</span>; no sockets are opened and no real network traffic is inspected.
               The web GUI is a TypeScript port of the Phase 1 C++ core and mirrors its data structures.
             </CardContent>

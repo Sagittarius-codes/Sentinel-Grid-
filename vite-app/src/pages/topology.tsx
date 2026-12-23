@@ -204,7 +204,7 @@ export function TopologyPage() {
             <span style={{ color: TYPE_COLORS[1] }}>● Switch</span>
             <span style={{ color: TYPE_COLORS[2] }}>● Workstation</span>
             <span style={{ color: TYPE_COLORS[3] }}>● Server</span>
-            <span className="text-slate-500">● Offline</span>
+            <span className="text-muted-foreground">● Offline</span>
           </span>
         </CardContent>
       </Card>
@@ -287,7 +287,7 @@ export function TopologyPage() {
                 <Button size="sm" className="flex-1" onClick={runAlgorithm}>Run algorithm</Button>
                 <Button variant="outline" size="sm" onClick={() => setResult(null)}>Clear highlight</Button>
               </div>
-              <pre className="max-h-[220px] overflow-auto rounded-lg border border-border/60 bg-[#081020] p-3 font-mono text-[11px] whitespace-pre-wrap text-slate-300">
+              <pre className="max-h-[220px] overflow-auto rounded-lg border border-border/60 bg-background/60 p-3 font-mono text-[11px] whitespace-pre-wrap text-muted-foreground">
 {result ? result.lines.join("\n") : "Choose an algorithm and press Run.\nVisited nodes, tree links or the shortest path glow on the map."}
               </pre>
             </CardContent>

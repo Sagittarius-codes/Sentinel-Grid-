@@ -38,10 +38,25 @@ src/
   hooks/
     use-sim.ts     useSyncExternalStore hook that re-renders pages after actions
   pages/           Dashboard, Topology, Events, Detection, Alerts, Investigation,
-                   Analytics, System
-  components/      KpiCard, BarChart, Toast + generated shadcn/ui components
+                   Analytics, Dry run, System
+  lib/
+    dryrun/        recorded-step dry runs (AVL, trie, hash, heap, queue, stack,
+                   BFS, merge/quick/insertion sort)
+  components/      KpiCard, BarChart, StepView, ThemeControls, Toast + shadcn/ui
   lib/             shared labels, colours and `cn`
 ```
+
+## Themes
+
+Two neon accents - **blue** ("batman tech") and **green** ("matrix") - combined with dark and
+light modes. Switch them from the header (or press `d` for light/dark). The choice persists in
+`localStorage` and is applied before first paint.
+
+## Dry runs
+
+The **Dry run** page replays any recorded data-structure operation. Each step is a snapshot plus
+a plain-language explanation. Use **Step** / **Step back** for a manual dry run, or **Auto run**
+at 0.5x / 1x / 2x for a fixed-speed playback; the step log lets you jump anywhere.
 
 ## Notes
 

@@ -50,10 +50,10 @@ export function DetectionPage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {s.rules.map((rule) => (
-                <div key={rule.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border/60 bg-[#0a1424] px-3 py-2">
+                <div key={rule.id} className="flex flex-wrap items-center gap-3 rounded-lg border border-border/60 bg-muted/40 px-3 py-2">
                   <input type="checkbox" className="size-4 accent-sky-500" checked={rule.enabled} onChange={(e) => act(() => { rule.enabled = e.target.checked; })} />
                   <div className="min-w-[200px] flex-1">
-                    <div className="text-xs font-semibold text-slate-100">{rule.name}</div>
+                    <div className="text-xs font-semibold text-foreground">{rule.name}</div>
                     <div className="text-[10px] text-muted-foreground">{rule.description}</div>
                   </div>
                   <Badge variant="outline" className={severityBg[rule.severity]}>{core.severityName(rule.severity)}</Badge>
@@ -65,7 +65,7 @@ export function DetectionPage() {
                       min
                     </div>
                   ) : (
-                    <span className="text-[10px] italic text-slate-500">single-event trigger</span>
+                    <span className="text-[10px] italic text-muted-foreground">single-event trigger</span>
                   )}
                 </div>
               ))}
@@ -103,7 +103,7 @@ export function DetectionPage() {
             <CardHeader><CardTitle>Suspicious indicators</CardTitle></CardHeader>
             <CardContent className="space-y-2">
               <p className="font-mono text-[11px] text-sky-200">suspiciousTrie · {core.trieKeyCount(s.suspiciousTrie)} keys · {core.trieNodeCount(s.suspiciousTrie)} nodes</p>
-              <ul className="max-h-[150px] min-h-[90px] overflow-auto rounded-lg border border-border/60 bg-[#0a1120] p-1 font-mono text-xs">
+              <ul className="max-h-[150px] min-h-[90px] overflow-auto rounded-lg border border-border/60 bg-muted/40 p-1 font-mono text-xs">
                 {s.suspiciousList.map((ind) => (
                   <li key={ind} className="flex items-center justify-between rounded px-2 py-1 hover:bg-muted/50">
                     <span>{ind}</span>
@@ -125,7 +125,7 @@ export function DetectionPage() {
                   if (pos >= 0) setIndicator("");
                 }}>Add</Button>
               </div>
-              <p className="text-[10px] text-slate-500">Allowed characters: digits, '.' and ':'. A stored prefix such as 198.51.100. matches every IP that begins with it.</p>
+              <p className="text-[10px] text-muted-foreground">Allowed characters: digits, '.' and ':'. A stored prefix such as 198.51.100. matches every IP that begins with it.</p>
             </CardContent>
           </Card>
 
@@ -144,7 +144,7 @@ export function DetectionPage() {
 
           <Card>
             <CardHeader><CardTitle>Rule cheat sheet</CardTitle></CardHeader>
-            <CardContent className="space-y-0.5 font-mono text-[11px] text-slate-300">
+            <CardContent className="space-y-0.5 font-mono text-[11px] text-muted-foreground">
               <div>R1 source IP matches indicator/prefix → High</div>
               <div>R2 failed logins ≥ threshold in window → High</div>
               <div>R3 connections ≥ threshold in window → Critical</div>

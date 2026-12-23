@@ -159,7 +159,7 @@ export function EventsPage() {
               <span>{rows.length > MAX_ROWS ? `Showing the first ${MAX_ROWS} of ${rows.length} rows.` : rows.length === 0 ? "No events in the current view." : `Showing ${rows.length} event(s).`}</span>
               <span>Click a row to inspect an event.</span>
             </div>
-            <div className="min-h-[38px] rounded-lg border border-border/60 bg-[#081020] px-3 py-2 font-mono text-[11px] text-slate-300">
+            <div className="min-h-[38px] rounded-lg border border-border/60 bg-background/60 px-3 py-2 font-mono text-[11px] text-muted-foreground">
               {selected ? `Event #${selected.id} · ${formatTime(selected.time)} · ${core.eventTypeName(selected.type)} · ${core.severityName(selected.severity)} | ${selected.srcIp} -> ${selected.dstIp} · ${selected.srcDevice} -> ${selected.dstDevice} · service: ${selected.service || "—"}` : "Select a row to inspect an event."}
             </div>
           </CardContent>
@@ -198,7 +198,7 @@ export function EventsPage() {
           <Card className="min-h-0 flex-1">
             <CardHeader><CardTitle>Hash buckets & chains</CardTitle></CardHeader>
             <CardContent>
-              <pre className="max-h-[280px] overflow-auto rounded-lg border border-border/60 bg-[#081020] p-3 font-mono text-[10px] whitespace-pre-wrap text-slate-300">
+              <pre className="max-h-[280px] overflow-auto rounded-lg border border-border/60 bg-background/60 p-3 font-mono text-[10px] whitespace-pre-wrap text-muted-foreground">
 {chainLines.join("\n")}
               </pre>
             </CardContent>

@@ -17,7 +17,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     <ToastContext.Provider value={push}>
       {children}
       {message && (
-        <div className="pointer-events-none fixed bottom-6 left-1/2 z-50 max-w-[720px] -translate-x-1/2 rounded-lg border border-sky-500/40 bg-[#0d1a2c] px-4 py-2 text-sm text-sky-100 shadow-xl">
+        <div className="pointer-events-none fixed bottom-6 left-1/2 z-50 max-w-[720px] -translate-x-1/2 rounded-lg border border-neon/40 bg-card px-4 py-2 text-sm text-foreground shadow-xl">
           {message}
         </div>
       )}
