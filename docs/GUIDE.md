@@ -64,12 +64,8 @@ DSA/
 menus for every module, and the full demonstration script (`runFullDemo`) walks through the
 entire pipeline. It builds with a single `g++` command.
 
-**Phase 2 (GUI)** adds `gui/`, a Qt 6 Widgets application. It **does not fork the core**: the
-CMake target compiles the same `trace.cpp`, `structures.cpp` and `monitor.cpp`. The GUI is just a
-different front end that reads the same global arrays and calls the same functions. This is why
-the console and the GUI always show identical numbers for the same seed.
-
-The web GUI does not link the C++ core directly: `vite-app/src/sim/core.ts` is a faithful
+**Phase 2 (web GUI)** is `vite-app/`, a React single-page application. It does not link the C++
+core directly: `vite-app/src/sim/core.ts` is a faithful
 TypeScript port of the same constants, seeded generator, hand-written structures, rules and
 workflow. Both implementations therefore produce the same results for the same seed (1,200
 events, 34 alerts, 201 suppressed duplicates). The C++ version remains the graded console
@@ -78,11 +74,11 @@ artifact and the reference implementation.
 ## 4. Core architecture
 
 ```
-                 console front end                Qt 6 front end
-                main_console.cpp                 gui/src (pages, widgets)
-                        \                              /
-                         \      both call the same   /
-                          v          functions      v
+              console front end            web front end (Phase 2)
+             main_console.cpp              vite-app/src (React pages)
+                        \                          /
+                         \   same simulation,    /
+                          v  two implementations v
                     +----------------------------------+
                     |            monitor.cpp           |  domain logic
                     | generator · rules · alerts ·     |
@@ -166,40 +162,40 @@ busiest devices (quick sort), average resolution time, and daily/weekly reports.
 `alerts`); `loadAll` reads them back, rebuilds all indexes and re-initialises the analyst ring.
 The history stack is a session action log and is intentionally cleared on load.
 
-**Replay.** In the GUI, every traced operation is recorded by the Displays page; selecting a
-session and pressing Play replays e.g. an AVL rotation or a quick-sort partition one step at a
-time on the TraceCanvas.
+**Explore.** In the web GUI every module has its own page: the topology map runs the graph
+algorithms and highlights the visited nodes, the events page exposes the hash chains and AVL
+statistics, the alerts page drives the workflow, and the analytics page draws the rankings and
+writes the reports. Rule thresholds and indicators can be edited live on the detection page.
 
 ## 7. Building and running
 
 ### Console (Phase 1)
 
 ```powershell
-g++ -std=c++17 -Wall -Wextra trace.cpp structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe
+g++ -std=c++17 -Wall -Wextra structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe
 .\cyber_monitor.exe
 ```
 
-### GUI (Phase 2)
+### Web GUI (Phase 2)
 
-Needs CMake ≥ 3.21, a C++17 compiler and Qt 6 (Core, Gui, Widgets). On this machine the toolchain
-lives under `C:\msys64\ucrt64`.
-
-```powershell
-$env:PATH = "C:\msys64\ucrt64\bin;$env:PATH"
-cmake -S gui -B gui/build -G Ninja -DCMAKE_BUILD_TYPE=Release
-cmake --build gui/build
-.\gui\bin\SentinelGrid.exe
-```
-
-### Offscreen smoke test
+Needs Node.js and npm. The dependencies (React 19, Vite, Tailwind 4, shadcn/ui) are declared in
+`vite-app/package.json`.
 
 ```powershell
-$env:QT_QPA_PLATFORM = "offscreen"
-.\gui\bin\SentinelGrid.exe --smoke test_outputs\gui_smoke
+cd vite-app
+npm install
+npm run dev        # http://localhost:5173
 ```
 
-This cycles all nine pages, drives a scripted workflow, writes 19 PNG screenshots and a
-`smoke_log.txt`, and exits 0. It is the fastest way to verify the GUI still works after a change.
+Production build and checks:
+
+```powershell
+npm run typecheck
+npm run build
+npm run preview
+```
+
+The app preloads the demo pipeline on startup, so the Dashboard is populated immediately.
 
 ## 8. How the code guide is organised
 
@@ -244,7 +240,7 @@ then 04 (console usage), then 05–11 (the GUI, page by page as needed).
 | Document | Contents |
 |---|---|
 | `README.md` | Project summary, features, build instructions |
-| `gui/README.md` | GUI-specific build/run/smoke instructions and page table |
+| `vite-app/README.md` | Web-GUI build/run instructions, stack and source layout |
 | `docs/GUIDE.md` | This overview and reading order |
 | `docs/REPORT.md` | Architecture, module design, complexity, limitations, future work |
 | `docs/FLOWCHARTS.md` | Mermaid/ASCII flowcharts of the main flows |
