@@ -57,3 +57,69 @@ This chapter covers the reporting dashboard, the trace-replay page and the persi
 - The page exercises four required structures at once: max heap (top IPs), quick sort (device volumes), insertion sort (elsewhere in the alert views) and the hourly aggregation.
 - Every chart degrades to an empty data set rather than dividing by zero.
 - Report buttons call the same writers as the console, so file formats are identical across phases.
+
+## `gui/src/pages/DisplaysPage.h` — trace replay API (72 lines)
+
+| Lines | Code | Explanation |
+|---|---|---|
+| 1–8 | `#ifndef DISPLAYS_PAGE_H` … `#include "TraceCollector.h"` | Include guard, Qt base, `<vector>` and the shared context/trace model.
+| 9–18 | `class QCheckBox;` … | Forward declarations of every Qt widget used plus a blank separator.
+| 19–26 | `// "Displays": ...` … `void refresh();` | Class comment (a session is one operation; the page lists them, draws the active step and keeps a step table), declaration, constructor and refresh.
+| 27–28 | blank … `private:` | Private section.
+| 29–42 | `QString sessionKey(...)` … `void syncRecordingCheck();` | Helpers: build a stable identity key, rebuild the list, select a session, fill the step table, move to a step, refresh step UI, play/pause, stop, advance, slider/row handlers, speed, clear, sync the checkbox.
+| 43–48 | blank … `QVector<int> visibleSessions_;` | Context, the snapshot of sessions, their keys, and the row→session and visible-session maps.
+| 49–65 | blank … `QTimer *timer_ = nullptr;` | All widgets: session list, filter, record checkbox, count/title/detail labels, canvas, step detail, play/prev/next buttons, slider, step label, speed combo, step table and replay timer.
+| 66–72 | blank … `#endif` | Current session index, current step and an "updating UI" re-entrancy flag; then the guard.
+
+### Notes for `DisplaysPage.h`
+
+- `sessions_` is a value snapshot; the canvas gets a copy, so later collector activity cannot mutate what is being replayed.
+- The `updatingUi_` flag prevents programmatic widget changes from being interpreted as user input.
+
+## `gui/src/pages/DisplaysPage.cpp` — trace replay page (453 lines)
+
+| Lines | Code | Explanation |
+|---|---|---|
+| 1–16 | `#include "DisplaysPage.h"` … `#include <QVBoxLayout>` | Own header, the canvas widget and Qt classes.
+| 17–21 | blank … | Constructor and root layout.
+| 22–31 | blank … `barLay->addStretch(1);` | Toolbar: title, explanatory subtitle, stretch.
+| 32–46 | blank … `root->addWidget(bar);` | Count label, structure filter (all + eleven structure names, with tooltip), Record-traces checkbox (tooltip explaining the sink), Clear-recordings danger button, their assembly and the toolbar added.
+| 47–59 | blank … `});` | Connections: filter rebuilds the list; the record checkbox toggles the collector, toasts the new state, re-syncs and refreshes (ignoring programmatic changes); clear empties recordings.
+| 60–63 | blank … `body->setSpacing(12);` | Body split layout.
+| 64–86 | blank … `});` | Left session list: panel constrained to 268–318 px, title, hint, a mono list, added to the split, and a selection handler that maps the row to a session and selects it (guarding programmatic changes).
+| 87–90 | blank … `right->setSpacing(10);` | Right column.
+| 91–102 | blank … `canvasLay->addLayout(canvasHead);` | Canvas panel: header with the session title and detail label.
+| 103–106 | blank … `canvasLay->addWidget(canvas_, 1);` | The `TraceCanvas` with a 228 px minimum.
+| 107–114 | blank … `right->addWidget(canvasPanel, 3);` | Step detail label (wrapped, mono, framed) and the canvas panel added with stretch 3.
+| 115–120 | blank … `ctrlLay->setSpacing(8);` | Replay-control bar and layout.
+| 121–135 | `prevBtn_ = ...` … `speedCombo_->setToolTip(...);` | Prev/Play/Next buttons, the horizontal slider (range 0..0 initially), the step label (mono, centred, min width), and the speed combo (0.5×–4×, default 1×).
+| 136–142 | `ctrlLay->addWidget(prevBtn_);` … `right->addWidget(ctrlBar);` | Adds all controls to the bar (slider stretched) and the bar to the column.
+| 143–149 | `QObject::connect(prevBtn_, ...` … `});` | Prev moves back one step, Next forward one step (both stopping playback first), Play toggles playback.
+| 150–156 | `QObject::connect(slider_, ...` … `});` | Slider moves stop playback and jump to the step (unless programmatic); speed changes apply the new interval.
+| 157–160 | blank … `});` | Replay timer (750 ms default) connected to `advanceReplay`.
+| 161–171 | blank … `stepsLay->addLayout(stepsHead);` | Steps panel: title, hint and header layout.
+| 172–184 | `stepsTable_ = Ui::makeTable(...)` … `right->addWidget(stepsPanel, 2);` | Five-column step table (#, action, label, index, value) with compact rows, stretched label and fixed 70 px numeric columns; added with stretch 2.
+| 185–191 | `QObject::connect(stepsTable_, ...` … `}` | Row clicks jump to a step; the page ends by syncing the recording checkbox.
+| 192–193 | blank … `// helpers` | Separator.
+| 194–204 | `QString DisplaysPage::sessionKey(...)` … `}` | Builds a stable key from structure, operation, step count, dropped count, and the first/last action+label. Used to detect whether the list actually changed and to preserve the selection across rebuilds.
+| 205–210 | blank … `}` | `syncRecordingCheck`: sets the checkbox from the collector under the guard flag.
+| 211–217 | blank … `}` | `applySpeed`: maps the combo index to 1500/750/380/170 ms and clamps invalid indices to 1×.
+| 218–292 | blank … `}` | `rebuildSessionList`: snapshots the collector, computes keys, remembers the previous selection and filter, rebuilds the list newest-first (row→session maps) only when something changed, restores the selection by index or key or falls back to the newest, and either selects it or clears every dependent widget. Finally it updates the count label and the button enabled states.
+| 293–316 | blank … `}` | `selectSession`: validates, copies the session into the canvas if it changed, updates title/detail, fills the step table, stops playback, clamps the target step, sets the slider range/value under the guard, and applies the step.
+| 317–331 | blank … `}` | `populateSteps`: clears and refills the step table from the session's records (number, action, label, index, value).
+| 332–346 | blank … `}` | `setStepIndex`: clamps to `[0, count-1]`, stores the step, forwards it to the canvas and refreshes the UI (empty sessions handled separately).
+| 347–395 | `void DisplaysPage::updateStepUi()` … `}` | Updates the step counter, slider (guarded), the rich step-detail line (structure.operation, action, label, index, value, previous step), emphasises the active row by colour and bold, selects and scrolls to it, and updates the play/prev/next enabled states and the play button caption (▶ Play / ⏸ Pause).
+| 396–409 | blank … `}` | `togglePlay`: ignores empty sessions, stops when playing, otherwise rewinds to 0 if at the end, marks the canvas playing, applies the speed, starts the timer and refreshes the UI.
+| 410–415 | blank … `}` | `stopPlay`: stops the timer, clears the canvas playing flag and resets the button caption.
+| 416–425 | blank … `}` | `advanceReplay`: stops at the end, otherwise advances one step.
+| 426–431 | blank … `}` | `onSliderMoved`: ignores programmatic moves, stops playback and jumps to the position.
+| 432–437 | blank … `}` | `onStepRowClicked`: validates the row, stops playback and jumps to that step.
+| 438–447 | blank … `}` | `clearRecordings`: stops playback, clears the collector, resets the selection/canvas, toasts and refreshes.
+| 448–453 | blank … `}` | `refresh`: syncs the record checkbox state and rebuilds the session list.
+
+### Notes for `DisplaysPage.cpp`
+
+- The page never touches the core directly: it only reads the `TraceCollector` snapshot, so it works identically whatever operation was recorded.
+- Keying sessions by content (not position) keeps the selection stable while new traces keep arriving and the list is trimmed.
+- Playback is a `QTimer` plus a clamped step index; all controls funnel into `setStepIndex`, so canvas, slider, table and label can never disagree.
+- `updatingUi_` prevents the classic feedback loop between slider, table selection and user input.
