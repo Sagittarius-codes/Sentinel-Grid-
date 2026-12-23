@@ -123,3 +123,68 @@ This chapter covers the reporting dashboard, the trace-replay page and the persi
 - Keying sessions by content (not position) keeps the selection stable while new traces keep arriving and the list is trimmed.
 - Playback is a `QTimer` plus a clamped step index; all controls funnel into `setStepIndex`, so canvas, slider, table and label can never disagree.
 - `updatingUi_` prevents the classic feedback loop between slider, table selection and user input.
+
+## `gui/src/pages/SystemPage.h` — system page API (38 lines)
+
+| Lines | Code | Explanation |
+|---|---|---|
+| 1–2 | `#ifndef SYSTEM_PAGE_H` … | Include guard. |
+| 3–10 | `#include <QWidget>` … `class QCheckBox;` | Base, shared context and forward declarations.
+| 11–17 | blank … `void refresh();` | Comment, class declaration, constructor and refresh.
+| 18–19 | blank … `private:` | Private section.
+| 20–26 | `void saveState();` … `void syncToggles();` | Actions: save, load, full reset, topology-only reset, file table, diagnostics and toggle synchronisation.
+| 27–35 | blank … `QLabel *dataNote_ = nullptr;` | Context and every widget the page updates: status banner, two tables, log box, two checkboxes, the data notice.
+| 36–38 | `};` … `#endif` | Ends the class and guard.
+
+### Notes for `SystemPage.h`
+
+- The page owns no model state: everything it shows is read from core globals on refresh.
+- Checkbox state is synchronised from the collector/verbose flags, never assumed.
+
+## `gui/src/pages/SystemPage.cpp` — persistence and diagnostics (311 lines)
+
+| Lines | Code | Explanation |
+|---|---|---|
+| 1–17 | `#include "SystemPage.h"` … `#include <QVBoxLayout>` | Own header, the trace collector, and Qt classes (file info, date/time, tables, log box…).
+| 18–29 | blank … `}` | `fileStateText`: returns "missing" (size −1) for absent files, otherwise a "present · N bytes · modified HH:MM:SS" string and the real size through the output reference.
+| 30–34 | blank … `root->setSpacing(12);` | Constructor and root layout.
+| 35–41 | blank … `barLay->setSpacing(8);` | Toolbar panel with title.
+| 42–50 | `QLabel *sub = ...` … `resetBtn->setToolTip(...);` | Subtitle, stretch, and Save/Load/Reset buttons with tooltips naming the core functions they call.
+| 51–58 | blank … `});` | Adds the buttons, the toolbar, and connects all three to their actions.
+| 59–64 | blank … `root->addWidget(statusBanner_);` | Status banner: wrapped, selectable, styled, initially "no action yet".
+| 65–72 | blank … `left->setSpacing(12);` | Body split and left column.
+| 73–78 | blank … `filesLay->setSpacing(7);` | Files panel and layout.
+| 79–83 | blank … `filesLay->addLayout(filesHead);` | Files header with title, stretch and the refresh-status button.
+| 84–89 | blank … `filesLay->addWidget(filesTable_, 1);` | Three-column file table (file, contents, status), file names content-sized, contents stretched.
+| 90–94 | blank … `left->addWidget(filesPanel, 3);` | Footnote about the on-demand reports and the panel added with stretch 3.
+| 95–98 | blank … `});` | Refresh button re-reads the files and toasts.
+| 99–104 | blank … `logLay->addWidget(Ui::makeSectionTitle(...));` | Log panel and title.
+| 105–112 | blank … `left->addWidget(logPanel, 2);` | Read-only mono log box (bounded height, placeholder) and the panel added with stretch 2.
+| 113–118 | blank … `right->setSpacing(12);` | Left column added to the split (stretch 3), then the right column.
+| 119–123 | blank … `diagLay->addWidget(Ui::makeSectionTitle(...));` | Diagnostics panel and title.
+| 124–129 | blank … `right->addWidget(diagPanel, 3);` | Two-column diagnostics table (component stretched, value sized to content).
+| 130–135 | blank … `optionsLay->addWidget(Ui::makeSectionTitle(...));` | Options panel and title.
+| 136–141 | blank … `optionsLay->addWidget(recordCheck_);` | Verbose-trace and record-traces checkboxes with explanatory tooltips, added to the panel.
+| 142–148 | blank … `right->addWidget(optionsPanel, 2);` | "Rebuild all indexes" and "Restore default topology only" buttons with tooltips, and the panel added with stretch 2.
+| 149–166 | blank … `right->addWidget(notePanel, 0);` | Data-notice panel: rich-text explanation of the simulation, the seed, and the fact that the GUI shares the unchanged Phase 1 core.
+| 167–170 | blank … `root->addLayout(body, 1);` | Right column added to the split (stretch 2) and the split to the root.
+| 171–175 | blank … `});` | Verbose checkbox: ignores synchronisation changes (via a dynamic property), calls `setTraceVerbose` and toasts.
+| 176–180 | blank … `});` | Record checkbox: same pattern for `TraceCollector::setRecording`.
+| 181–188 | blank … `});` | Rebuild button: calls the core rebuild, writes a summary to the banner and log, toasts and refreshes all pages.
+| 189–196 | blank … `});` | Restore-topology button: calls `initTopology`, reports device/online counts, logs, toasts and refreshes.
+| 197 | `}` | Ends the constructor.
+| 198–209 | blank … `}` | `saveState`: calls `saveAll`, shows SAVE OK/FAILED plus the core message in the banner, appends a timestamped log line, toasts with matching styling and refreshes the file/diagnostic tables.
+| 210–221 | blank … `}` | `loadState`: the same for `loadAll`, additionally refreshing all pages only when the load succeeded.
+| 222–235 | blank … `}` | `resetEverything`: clears events, queue, hash, AVL and observed-IP trie, restores the topology and detection defaults, and reports/logs/toasts/refreshes. Clearing the indexes explicitly avoids stale entries from an earlier run.
+| 236–237 | blank … `// refresh` | Separator.
+| 238–261 | `void SystemPage::refreshFiles() {` … `}` | Describes the six persistence files in a static table, then for each one queries the working directory, fills the name/contents/status columns, and colours the status green when present or amber when missing.
+| 262–297 | `void SystemPage::refreshDiagnostics() {` … `}` | Builds a key/value list covering topology and links (counting cut links), event slots, queue, hash distribution, AVL nodes/height/root, both tries, alerts/queue/suppressed, analyst ring, history, simulated clock, the trace collector's session/record/recording state, and the working directory; then fills the table.
+| 298–305 | `void SystemPage::syncToggles() {` … `}` | Sets a `syncing` property around programmatic checkbox updates so their handlers ignore them, and reads the recording flag from the collector.
+| 306–311 | blank … `}` | `refresh`: sync toggles, then the file table and diagnostics.
+
+### Notes for `SystemPage.cpp`
+
+- Every action follows the same pattern: call the core, display its exact message, append a timestamped log entry, toast, then refresh the dependent tables.
+- The `syncing` dynamic property is the Q_OBJECT-free equivalent of `QSignalBlocker` for these two checkboxes.
+- "Reset all state" clears the derived indexes **before** reinitialising, which is what keeps the diagnostics honest after a reset.
+- The data notice is the page-level reminder that nothing here touches a real system.
