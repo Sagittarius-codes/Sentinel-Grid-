@@ -239,7 +239,6 @@ int graphDijkstra(int src, int dist[], int parent[], int order[]) {
             if (dist[v] == -1 || nd < dist[v]) {
                 dist[v] = nd;
                 parent[v] = u;
-            } else {
             }
         }
     }
@@ -272,7 +271,6 @@ int graphPrim(int start, int mstU[], int mstV[], int mstW[]) {
             mstV[edgeCount] = u;
             mstW[edgeCount] = minCost[u];
             edgeCount++;
-        } else {
         }
         for (AdjNode *e = devices[u].head; e; e = e->next) {
             int v = e->to;
@@ -321,31 +319,26 @@ int hashIpIndex(const string &ip) {
     return (int)(h % HASH_SIZE);
 }
 
+static void freeEventList(EventPtr *p) {
+    while (p) {
+        EventPtr *next = p->next;
+        delete p;
+        p = next;
+    }
+}
+
 void hashClear() {
     for (int b = 0; b < HASH_SIZE; b++) {
         HashEntry *e = hashTable[b];
         while (e) {
             HashEntry *nextE = e->next;
-            EventPtr *p = e->events;
-            while (p) {
-                EventPtr *nextP = p->next;
-                delete p;
-                p = nextP;
-            }
+            freeEventList(e->events);
             delete e;
             e = nextE;
         }
         hashTable[b] = NULL;
     }
     hashEntryCount = 0;
-}
-
-static HashEntry *findEntryNoTrace(const string &ip, int &bucket, int &probes) {
-    bucket = hashIpIndex(ip);
-    probes = 0;
-    for (HashEntry *e = hashTable[bucket]; e; e = e->next, probes++)
-        if (e->key == ip) return e;
-    return NULL;
 }
 
 void hashInsertEvent(const string &ip, int eventIndex) {
@@ -396,13 +389,8 @@ int hashRemoveIp(const string &ip) {
     if (!e) return 0;
 
     int removed = 0;
-    EventPtr *p = e->events;
-    while (p) {
-        EventPtr *nextP = p->next;
-        delete p;
-        p = nextP;
-        removed++;
-    }
+    for (EventPtr *p = e->events; p; p = p->next) removed++;
+    freeEventList(e->events);
     if (prev) prev->next = e->next;
     else hashTable[b] = e->next;
     delete e;
@@ -411,9 +399,9 @@ int hashRemoveIp(const string &ip) {
 }
 
 void hashAddAlert(const string &ip) {
-    int b = hashIpIndex(ip), probes = 0;
-    HashEntry *e = findEntryNoTrace(ip, b, probes);
+    HashEntry *e = hashFind(ip);
     if (!e) {
+        int b = hashIpIndex(ip);
         e = new HashEntry();
         e->key = ip;
         e->next = hashTable[b];
@@ -459,8 +447,6 @@ static void updateHeight(TimeNode *n) {
     int l = avlHeight(n->left), r = avlHeight(n->right);
     n->height = 1 + (l > r ? l : r);
 }
-
-static string avlOp = "insert";
 
 static TimeNode *rotateRightTree(TimeNode *root) {
     TimeNode *newRoot = root->left;
@@ -518,7 +504,6 @@ static TimeNode *insertTimeNode(TimeNode *root, int time, int eventIndex) {
 }
 
 void avlInsert(int time, int eventIndex) {
-    avlOp = "insert";
     avlRoot = insertTimeNode(avlRoot, time, eventIndex);
 }
 
@@ -528,14 +513,15 @@ static TimeNode *minTimeNode(TimeNode *n) {
 }
 
 static EventPtr *removeEventFromList(EventPtr *list, int eventIndex, bool &removed) {
-    if (!list) return NULL;
-    if (list->eventIndex == eventIndex) {
+    EventPtr *prev = NULL;
+    for (EventPtr *p = list; p; prev = p, p = p->next) {
+        if (p->eventIndex != eventIndex) continue;
+        if (prev) prev->next = p->next;
+        else list = p->next;
+        delete p;
         removed = true;
-        EventPtr *next = list->next;
-        delete list;
-        return next;
+        break;
     }
-    list->next = removeEventFromList(list->next, eventIndex, removed);
     return list;
 }
 
@@ -582,7 +568,6 @@ static TimeNode *removeTimeNode(TimeNode *root, int time, int eventIndex, bool &
 }
 
 bool avlRemove(int time, int eventIndex) {
-    avlOp = "remove";
     bool removed = false;
     avlRoot = removeTimeNode(avlRoot, time, eventIndex, removed);
     return removed;
@@ -602,12 +587,7 @@ static void clearTimeSubtree(TimeNode *n) {
     if (!n) return;
     clearTimeSubtree(n->left);
     clearTimeSubtree(n->right);
-    EventPtr *p = n->events;
-    while (p) {
-        EventPtr *next = p->next;
-        delete p;
-        p = next;
-    }
+    freeEventList(n->events);
     delete n;
 }
 
@@ -617,12 +597,9 @@ void avlClear() {
     avlNodes = 0;
 }
 
-static int countTimeNodes(TimeNode *n) {
-    if (!n) return 0;
-    return 1 + countTimeNodes(n->left) + countTimeNodes(n->right);
-}
-
-int avlNodeCount() { return countTimeNodes(avlRoot); }
+// avlNodes is maintained by insert (+1 per new node), remove (-1 per node) and
+// clear (0), so it is always the exact node count.
+int avlNodeCount() { return avlNodes; }
 
 static void rangeCollect(TimeNode *n, int lo, int hi, int out[], int &count) {
     if (!n || count >= MAX_EVENTS) return;
@@ -711,25 +688,20 @@ void mergeSortEvents() {
 }
 
 // ---------------- binary search over events[] by time ----------------
-int lowerBoundTime(int minute) {
+// Shared binary search: upper=false -> first time >= minute,
+// upper=true -> first time > minute.
+static int boundTime(int minute, bool upper) {
     int lo = 0, hi = eventCount;
     while (lo < hi) {
         int mid = lo + (hi - lo) / 2;
-        if (events[mid].time < minute) lo = mid + 1;
+        if (events[mid].time < minute || (upper && events[mid].time == minute)) lo = mid + 1;
         else hi = mid;
     }
-    return lo;                      // first index with time >= minute
+    return lo;
 }
 
-int upperBoundTime(int minute) {
-    int lo = 0, hi = eventCount;
-    while (lo < hi) {
-        int mid = lo + (hi - lo) / 2;
-        if (events[mid].time <= minute) lo = mid + 1;
-        else hi = mid;
-    }
-    return lo;                      // first index with time > minute
-}
+int lowerBoundTime(int minute) { return boundTime(minute, false); }
+int upperBoundTime(int minute) { return boundTime(minute, true); }
 
 // ---------------- linear search by event id ----------------
 int linearSearchEventById(int id) {
@@ -785,10 +757,7 @@ bool trieInsert(TrieNode *&root, const string &key) {
         if (idx < 0) {
             return false;
         }
-        if (!p->child[idx]) {
-            p->child[idx] = new TrieNode();
-        } else {
-        }
+        if (!p->child[idx]) p->child[idx] = new TrieNode();
         p = p->child[idx];
     }
     bool added = !p->isEnd;
@@ -907,6 +876,8 @@ int alertHeapPeek() {
     return alertHeapCount > 0 ? alertHeap[0] : -1;
 }
 
+static void swapInt(int &a, int &b) { int t = a; a = b; b = t; }
+
 void alertHeapPush(int alertIndex) {
     if (alertIndex < 0 || alertIndex >= alertCount) return;
     if (alertHeapCount >= MAX_ALERTS) return;
@@ -915,7 +886,7 @@ void alertHeapPush(int alertIndex) {
     while (i > 0) {
         int p = (i - 1) / 2;
         if (!alertComesFirst(alertHeap[i], alertHeap[p])) break;
-        int tmp = alertHeap[i]; alertHeap[i] = alertHeap[p]; alertHeap[p] = tmp;
+        swapInt(alertHeap[i], alertHeap[p]);
         i = p;
     }
 }
@@ -936,7 +907,7 @@ int alertHeapPop() {
             if (alertComesFirst(alertHeap[right], alertHeap[best])) best = right;
         }
         if (best == i) break;
-        int tmp = alertHeap[i]; alertHeap[i] = alertHeap[best]; alertHeap[best] = tmp;
+        swapInt(alertHeap[i], alertHeap[best]);
         i = best;
     }
     return top;
@@ -954,13 +925,15 @@ static bool rankComesFirst(const RankItem &a, const RankItem &b) {
     return a.name < b.name;
 }
 
+static void swapRank(RankItem &a, RankItem &b) { RankItem t = a; a = b; b = t; }
+
 static void rankSiftDown(RankItem heap[], int n, int i) {
     while (true) {
         int left = 2 * i + 1, right = 2 * i + 2, best = i;
         if (left < n && rankComesFirst(heap[left], heap[best])) best = left;
         if (right < n && rankComesFirst(heap[right], heap[best])) best = right;
         if (best == i) break;
-        RankItem tmp = heap[i]; heap[i] = heap[best]; heap[best] = tmp;
+        swapRank(heap[i], heap[best]);
         i = best;
     }
 }
@@ -976,7 +949,7 @@ void maxHeapPushRank(RankItem heap[], int &n, RankItem item, int capacity) {
     while (i > 0) {
         int p = (i - 1) / 2;
         if (!rankComesFirst(heap[i], heap[p])) break;
-        RankItem tmp = heap[i]; heap[i] = heap[p]; heap[p] = tmp;
+        swapRank(heap[i], heap[p]);
         i = p;
     }
 }
@@ -998,10 +971,10 @@ static void quickSortRec(RankItem arr[], int low, int high) {
     for (int j = low; j < high; j++) {
         if (rankComesFirst(arr[j], pivot)) {
             i++;
-            RankItem tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
+            swapRank(arr[i], arr[j]);
         }
     }
-    RankItem tmp = arr[i + 1]; arr[i + 1] = arr[high]; arr[high] = tmp;
+    swapRank(arr[i + 1], arr[high]);
     quickSortRec(arr, low, i);
     quickSortRec(arr, i + 2, high);
 }
@@ -1058,7 +1031,8 @@ HistoryNode *historyTop = NULL;
 int historyCount = 0;
 
 void historyPush(const string &action, int alertId, int oldStatus, int newStatus,
-                 int oldAnalyst, int newAnalyst, int oldResolvedTime, int newResolvedTime, int time) {
+                 int oldAnalyst, int newAnalyst, int oldResolvedTime, int newResolvedTime,
+                 int oldSimNow, int newSimNow, int time) {
     HistoryNode *node = new HistoryNode();
     node->action = action;
     node->alertId = alertId;
@@ -1068,6 +1042,8 @@ void historyPush(const string &action, int alertId, int oldStatus, int newStatus
     node->newAnalyst = newAnalyst;
     node->oldResolvedTime = oldResolvedTime;
     node->newResolvedTime = newResolvedTime;
+    node->oldSimNow = oldSimNow;
+    node->newSimNow = newSimNow;
     node->time = time;
     node->next = historyTop;
     historyTop = node;
@@ -1087,6 +1063,8 @@ bool historyPop(HistoryNode &out) {
     out.newAnalyst = node->newAnalyst;
     out.oldResolvedTime = node->oldResolvedTime;
     out.newResolvedTime = node->newResolvedTime;
+    out.oldSimNow = node->oldSimNow;
+    out.newSimNow = node->newSimNow;
     out.time = node->time;
     out.next = NULL;
     historyTop = node->next;
@@ -1138,27 +1116,28 @@ static bool dllAcceptable(int eventIndex) {
     return dllFindByEventId(events[eventIndex].id) == NULL;
 }
 
+// Splice node between prev and next, updating head/tail when a side is NULL.
+static void dllLinkBetween(DNode *prev, DNode *next, DNode *node) {
+    node->prev = prev;
+    node->next = next;
+    if (prev) prev->next = node;
+    else dllHead = node;
+    if (next) next->prev = node;
+    else dllTail = node;
+    dllCount++;
+}
+
 DNode *dllInsertFront(int eventIndex) {
     if (!dllAcceptable(eventIndex)) return NULL;
     DNode *node = new DNode(eventIndex);
-    node->next = dllHead;
-    if (dllHead) dllHead->prev = node;
-    else dllTail = node;
-    dllHead = node;
-    dllCount++;
-    trace("dll", "insertFront", "link", events[eventIndex].srcIp, eventIndex, dllCount);
+    dllLinkBetween(NULL, dllHead, node);
     return node;
 }
 
 DNode *dllInsertBack(int eventIndex) {
     if (!dllAcceptable(eventIndex)) return NULL;
     DNode *node = new DNode(eventIndex);
-    node->prev = dllTail;
-    if (dllTail) dllTail->next = node;
-    else dllHead = node;
-    dllTail = node;
-    dllCount++;
-    trace("dll", "insertBack", "link", events[eventIndex].srcIp, eventIndex, dllCount);
+    dllLinkBetween(dllTail, NULL, node);
     return node;
 }
 
@@ -1166,13 +1145,7 @@ DNode *dllInsertAfter(int targetEventId, int eventIndex) {
     DNode *target = dllFindByEventId(targetEventId);
     if (!target || !dllAcceptable(eventIndex)) return NULL;
     DNode *node = new DNode(eventIndex);
-    node->prev = target;
-    node->next = target->next;
-    if (target->next) target->next->prev = node;
-    else dllTail = node;
-    target->next = node;
-    dllCount++;
-    trace("dll", "insertAfter", "link", events[eventIndex].srcIp, eventIndex, dllCount);
+    dllLinkBetween(target, target->next, node);
     return node;
 }
 
@@ -1180,13 +1153,7 @@ DNode *dllInsertBefore(int targetEventId, int eventIndex) {
     DNode *target = dllFindByEventId(targetEventId);
     if (!target || !dllAcceptable(eventIndex)) return NULL;
     DNode *node = new DNode(eventIndex);
-    node->next = target;
-    node->prev = target->prev;
-    if (target->prev) target->prev->next = node;
-    else dllHead = node;
-    target->prev = node;
-    dllCount++;
-    trace("dll", "insertBefore", "link", events[eventIndex].srcIp, eventIndex, dllCount);
+    dllLinkBetween(target->prev, target, node);
     return node;
 }
 
@@ -1197,7 +1164,6 @@ bool dllDeleteByEventId(int eventId) {
     else dllHead = p->next;
     if (p->next) p->next->prev = p->prev;
     else dllTail = p->prev;
-    trace("dll", "delete", "unlink", events[p->eventIndex].srcIp, p->eventIndex, dllCount - 1);
     delete p;
     dllCount--;
     return true;

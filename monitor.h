@@ -296,17 +296,20 @@ struct HistoryNode {
     int alertId, oldStatus, newStatus;
     int oldAnalyst, newAnalyst;
     int oldResolvedTime, newResolvedTime;
+    int oldSimNow, newSimNow;
     int time;
     HistoryNode *next;
     HistoryNode() : alertId(0), oldStatus(0), newStatus(0), oldAnalyst(-1), newAnalyst(-1),
-                    oldResolvedTime(-1), newResolvedTime(-1), time(0), next(NULL) {}
+                    oldResolvedTime(-1), newResolvedTime(-1), oldSimNow(0), newSimNow(0),
+                    time(0), next(NULL) {}
 };
 
 extern HistoryNode *historyTop;
 extern int historyCount;
 
 void historyPush(const string &action, int alertId, int oldStatus, int newStatus,
-                 int oldAnalyst, int newAnalyst, int oldResolvedTime, int newResolvedTime, int time);
+                 int oldAnalyst, int newAnalyst, int oldResolvedTime, int newResolvedTime,
+                 int oldSimNow, int newSimNow, int time);
 bool historyPop(HistoryNode &out);
 void historyClear();
 

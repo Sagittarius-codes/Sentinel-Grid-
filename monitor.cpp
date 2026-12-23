@@ -447,7 +447,7 @@ int processNextAlert() {
         a.analyst = analyst;
         a.resolvedTime = -1;
         historyPush("Alert investigated", a.id, ALERT_OPEN, ALERT_INVESTIGATING,
-                    oldAnalyst, a.analyst, -1, -1, simNow);
+                    oldAnalyst, a.analyst, -1, -1, simNow, simNow, simNow);
         return idx;
     }
     return -1;
@@ -461,6 +461,7 @@ bool updateAlertStatus(int alertIndex, int newStatus) {
 
     int oldStatus = a.status, oldAnalyst = a.analyst, oldResolved = a.resolvedTime;
     int newAnalyst = a.analyst, newResolved = a.resolvedTime;
+    int oldSimNow = simNow;
     string action;
 
     if (newStatus == ALERT_OPEN) {
@@ -481,7 +482,7 @@ bool updateAlertStatus(int alertIndex, int newStatus) {
     a.analyst = newAnalyst;
     a.resolvedTime = newResolved;
     historyPush(action, a.id, oldStatus, newStatus, oldAnalyst, newAnalyst,
-                oldResolved, newResolved, simNow);
+                oldResolved, newResolved, oldSimNow, simNow, simNow);
     rebuildAlertHeap();
     return true;
 }
@@ -495,6 +496,7 @@ bool undoLastAlertAction() {
     a.status = h.oldStatus;
     a.analyst = h.oldAnalyst;
     a.resolvedTime = h.oldResolvedTime;
+    simNow = h.oldSimNow;               // closing an alert advanced the clock; undo rewinds it
     rebuildAlertHeap();
     return true;
 }
