@@ -1,5 +1,4 @@
 #include "monitor.h"
-#include "trace.h"
 
 // ===========================================================
 //  MODULE 1 - NETWORK TOPOLOGY GRAPH (adjacency list)
@@ -63,7 +62,6 @@ int addDevice(const string &id, const string &ip, int type) {
     devices[idx].ip = ip;
     devices[idx].type = type;
     devices[idx].online = true;
-    trace("graph", "addDevice", "append", id, idx, type);
     return idx;
 }
 
@@ -88,8 +86,6 @@ static int removeAdjNodes(int from, int to) {
 bool removeDevice(const string &id) {
     int idx = findDevice(id);
     if (idx == -1) return false;
-    traceBegin("graph", "removeDevice");
-    trace("graph", "removeDevice", "visit", id, idx, 0);
 
     AdjNode *p = devices[idx].head;
     while (p) {
@@ -108,7 +104,6 @@ bool removeDevice(const string &id) {
     for (int i = idx; i < deviceCount - 1; i++) devices[i] = devices[i + 1];
     devices[deviceCount - 1] = Device();
     deviceCount--;
-    traceEnd();
     return true;
 }
 
@@ -118,7 +113,6 @@ bool addLinkByIndex(int a, int b, int latency) {
     for (AdjNode *n = devices[a].head; n; n = n->next)
         if (n->to == b) return false;               // duplicate link
 
-    traceBegin("graph", "addLink");
     AdjNode *ab = new AdjNode();
     ab->to = b;
     ab->latency = latency;
@@ -129,9 +123,6 @@ bool addLinkByIndex(int a, int b, int latency) {
     ba->latency = latency;
     ba->next = devices[b].head;
     devices[b].head = ba;
-    trace("graph", "addLink", "append", devices[a].id + " -> " + devices[b].id, b, latency);
-    trace("graph", "addLink", "append", devices[b].id + " -> " + devices[a].id, a, latency);
-    traceEnd();
     return true;
 }
 
@@ -144,10 +135,7 @@ bool addLink(const string &a, const string &b, int latency) {
 bool removeLink(const string &a, const string &b) {
     int u = findDevice(a), v = findDevice(b);
     if (u == -1 || v == -1 || u == v) return false;
-    traceBegin("graph", "removeLink");
     int n = removeAdjNodes(u, v) + removeAdjNodes(v, u);
-    trace("graph", "removeLink", "delete", a + " - " + b, u, n);
-    traceEnd();
     return n > 0;
 }
 
@@ -159,15 +147,12 @@ bool setLinkActive(const string &a, const string &b, bool up) {
         if (n->to == v) { n->active = up; foundUV = true; }
     for (AdjNode *n = devices[v].head; n; n = n->next)
         if (n->to == u) { n->active = up; foundVU = true; }
-    if (foundUV && foundVU)
-        trace("graph", "setLink", up ? "restore" : "cut", a + " - " + b, u, up ? 1 : 0);
     return foundUV && foundVU;
 }
 
 void setDeviceOnline(int index, bool online) {
     if (index < 0 || index >= deviceCount) return;
     devices[index].online = online;
-    trace("graph", "setDevice", online ? "restore" : "fail", devices[index].id, index, online ? 1 : 0);
 }
 
 int onlineDeviceCount() {
@@ -182,17 +167,14 @@ int graphBfs(int src, int hops[], int parent[], int order[]) {
     for (int i = 0; i < deviceCount; i++) { hops[i] = -1; parent[i] = -1; }
     if (src < 0 || src >= deviceCount || !devices[src].online) return 0;
 
-    traceBegin("graph", "bfs");
     int q[MAX_DEVICES];
     int front = 0, back = 0, count = 0;
     hops[src] = 0;
     q[back++] = src;
-    trace("graph", "bfs", "discover", devices[src].id, src, 0);
 
     while (front < back) {
         int u = q[front++];
         order[count++] = u;
-        trace("graph", "bfs", "visit", devices[u].id, u, hops[u]);
         for (AdjNode *e = devices[u].head; e; e = e->next) {
             int v = e->to;
             if (!e->active || !devices[v].online) continue;   // failed link/device
@@ -200,24 +182,20 @@ int graphBfs(int src, int hops[], int parent[], int order[]) {
                 hops[v] = hops[u] + 1;
                 parent[v] = u;
                 q[back++] = v;
-                trace("graph", "bfs", "discover", devices[v].id, v, hops[v]);
             }
         }
     }
-    traceEnd();
     return count;
 }
 
 // ---------------- DFS ----------------
 static void dfsVisit(int u, int depth, int parent[], int order[], int &count) {
     order[count++] = u;
-    trace("graph", "dfs", "visit", devices[u].id, u, depth);
     for (AdjNode *e = devices[u].head; e; e = e->next) {
         int v = e->to;
         if (!e->active || !devices[v].online) continue;
         if (parent[v] == -2) {                 // unvisited marker
             parent[v] = u;
-            trace("graph", "dfs", "discover", devices[v].id, v, depth + 1);
             dfsVisit(v, depth + 1, parent, order, count);
         }
     }
@@ -226,12 +204,9 @@ static void dfsVisit(int u, int depth, int parent[], int order[], int &count) {
 int graphDfs(int src, int order[], int parent[]) {
     for (int i = 0; i < deviceCount; i++) parent[i] = -2;
     if (src < 0 || src >= deviceCount || !devices[src].online) return 0;
-    traceBegin("graph", "dfs");
     parent[src] = -1;
     int count = 0;
-    trace("graph", "dfs", "discover", devices[src].id, src, 0);
     dfsVisit(src, 0, parent, order, count);
-    traceEnd();
     return count;
 }
 
@@ -244,9 +219,7 @@ int graphDijkstra(int src, int dist[], int parent[], int order[]) {
     }
     if (src < 0 || src >= deviceCount || !devices[src].online) return 0;
 
-    traceBegin("graph", "dijkstra");
     dist[src] = 0;
-    trace("graph", "dijkstra", "discover", devices[src].id, src, 0);
     int count = 0;
 
     for (int step = 0; step < deviceCount; step++) {
@@ -258,7 +231,6 @@ int graphDijkstra(int src, int dist[], int parent[], int order[]) {
         if (u == -1) break;                    // remaining devices unreachable
         done[u] = true;
         order[count++] = u;
-        trace("graph", "dijkstra", "select", devices[u].id, u, dist[u]);
 
         for (AdjNode *e = devices[u].head; e; e = e->next) {
             int v = e->to;
@@ -267,15 +239,10 @@ int graphDijkstra(int src, int dist[], int parent[], int order[]) {
             if (dist[v] == -1 || nd < dist[v]) {
                 dist[v] = nd;
                 parent[v] = u;
-                trace("graph", "dijkstra", "relax",
-                      devices[u].id + " -> " + devices[v].id, v, nd);
             } else {
-                trace("graph", "dijkstra", "compare",
-                      devices[u].id + " -> " + devices[v].id, v, dist[v]);
             }
         }
     }
-    traceEnd();
     return count;
 }
 
@@ -292,7 +259,6 @@ int graphPrim(int start, int mstU[], int mstV[], int mstW[]) {
     minCost[start] = 0;
     int edgeCount = 0;
 
-    traceBegin("graph", "prim");
     for (int step = 0; step < deviceCount; step++) {
         int u = -1;
         for (int i = 0; i < deviceCount; i++)
@@ -306,10 +272,7 @@ int graphPrim(int start, int mstU[], int mstV[], int mstW[]) {
             mstV[edgeCount] = u;
             mstW[edgeCount] = minCost[u];
             edgeCount++;
-            trace("graph", "prim", "select",
-                  devices[parent[u]].id + " - " + devices[u].id, u, minCost[u]);
         } else {
-            trace("graph", "prim", "discover", devices[u].id, u, 0);
         }
         for (AdjNode *e = devices[u].head; e; e = e->next) {
             int v = e->to;
@@ -317,12 +280,9 @@ int graphPrim(int start, int mstU[], int mstV[], int mstW[]) {
             if (minCost[v] == -1 || e->latency < minCost[v]) {
                 minCost[v] = e->latency;
                 parent[v] = u;
-                trace("graph", "prim", "relax",
-                      devices[u].id + " -> " + devices[v].id, v, e->latency);
             }
         }
     }
-    traceEnd();
     return edgeCount;
 }
 
@@ -389,17 +349,10 @@ static HashEntry *findEntryNoTrace(const string &ip, int &bucket, int &probes) {
 }
 
 void hashInsertEvent(const string &ip, int eventIndex) {
-    traceBegin("hash", "insert");
     int b = hashIpIndex(ip);
-    trace("hash", "insert", "bucket", ip, b, eventIndex);
 
     HashEntry *e = hashTable[b];
-    int probes = 0;
-    while (e && e->key != ip) {
-        trace("hash", "insert", "collision", e->key, b, probes);
-        e = e->next;
-        probes++;
-    }
+    while (e && e->key != ip) e = e->next;
 
     if (!e) {
         e = new HashEntry();
@@ -407,43 +360,25 @@ void hashInsertEvent(const string &ip, int eventIndex) {
         e->next = hashTable[b];
         hashTable[b] = e;
         hashEntryCount++;
-        trace("hash", "insert", "newEntry", ip, b, probes);
-    } else {
-        trace("hash", "insert", "foundEntry", ip, b, probes);
     }
 
     for (EventPtr *p = e->events; p; p = p->next) {
         if (p->eventIndex == eventIndex) {
-            trace("hash", "insert", "duplicate", ip, b, eventIndex);
-            traceEnd();
             return;
         }
     }
     EventPtr *node = new EventPtr(eventIndex);   // head insert, O(1)
     node->next = e->events;
     e->events = node;
-    trace("hash", "insert", "store", ip, b, eventIndex);
-    traceEnd();
 }
 
 HashEntry *hashFind(const string &ip) {
-    traceBegin("hash", "lookup");
     int b = hashIpIndex(ip);
-    trace("hash", "lookup", "bucket", ip, b, 0);
     HashEntry *e = hashTable[b];
-    int probes = 0;
     while (e) {
-        if (e->key == ip) {
-            trace("hash", "lookup", "found", ip, b, probes);
-            traceEnd();
-            return e;
-        }
-        trace("hash", "lookup", "collision", e->key, b, probes);
+        if (e->key == ip) return e;
         e = e->next;
-        probes++;
     }
-    trace("hash", "lookup", "notFound", ip, b, probes);
-    traceEnd();
     return NULL;
 }
 
@@ -460,7 +395,6 @@ int hashRemoveIp(const string &ip) {
     while (e && e->key != ip) { prev = e; e = e->next; }
     if (!e) return 0;
 
-    traceBegin("hash", "remove");
     int removed = 0;
     EventPtr *p = e->events;
     while (p) {
@@ -471,10 +405,8 @@ int hashRemoveIp(const string &ip) {
     }
     if (prev) prev->next = e->next;
     else hashTable[b] = e->next;
-    trace("hash", "remove", "unlink", ip, b, removed);
     delete e;
     hashEntryCount--;
-    traceEnd();
     return removed;                 // number of event links removed
 }
 
@@ -536,8 +468,6 @@ static TimeNode *rotateRightTree(TimeNode *root) {
     newRoot->right = root;
     updateHeight(root);                 // lower node first
     updateHeight(newRoot);
-    trace("avl", avlOp, "rotateRight", to_string(newRoot->time),
-          newRoot->time, avlBalance(newRoot));
     return newRoot;
 }
 
@@ -547,8 +477,6 @@ static TimeNode *rotateLeftTree(TimeNode *root) {
     newRoot->left = root;
     updateHeight(root);
     updateHeight(newRoot);
-    trace("avl", avlOp, "rotateLeft", to_string(newRoot->time),
-          newRoot->time, avlBalance(newRoot));
     return newRoot;
 }
 
@@ -573,21 +501,17 @@ static TimeNode *insertTimeNode(TimeNode *root, int time, int eventIndex) {
         root = new TimeNode(time);
         root->events = new EventPtr(eventIndex);
         avlNodes++;
-        trace("avl", avlOp, "newNode", to_string(time), time, eventIndex);
         return root;
     }
     if (time < root->time) {
-        trace("avl", avlOp, "goLeft", to_string(time), root->time, eventIndex);
         root->left = insertTimeNode(root->left, time, eventIndex);
     } else if (time > root->time) {
-        trace("avl", avlOp, "goRight", to_string(time), root->time, eventIndex);
         root->right = insertTimeNode(root->right, time, eventIndex);
     } else {
         // same timestamp: keep the node, store the event in its list
         EventPtr *node = new EventPtr(eventIndex);
         node->next = root->events;
         root->events = node;
-        trace("avl", avlOp, "sameTime", to_string(time), time, eventIndex);
         return root;                                  // tree shape unchanged
     }
     return rebalanceTree(root);
@@ -595,9 +519,7 @@ static TimeNode *insertTimeNode(TimeNode *root, int time, int eventIndex) {
 
 void avlInsert(int time, int eventIndex) {
     avlOp = "insert";
-    traceBegin("avl", "insert");
     avlRoot = insertTimeNode(avlRoot, time, eventIndex);
-    traceEnd();
 }
 
 static TimeNode *minTimeNode(TimeNode *n) {
@@ -631,26 +553,21 @@ static TimeNode *removeMinNode(TimeNode *root) {
 static TimeNode *removeTimeNode(TimeNode *root, int time, int eventIndex, bool &removed) {
     if (!root) return NULL;
     if (time < root->time) {
-        trace("avl", avlOp, "goLeft", to_string(time), root->time, eventIndex);
         root->left = removeTimeNode(root->left, time, eventIndex, removed);
     } else if (time > root->time) {
-        trace("avl", avlOp, "goRight", to_string(time), root->time, eventIndex);
         root->right = removeTimeNode(root->right, time, eventIndex, removed);
     } else {
         bool got = false;
         root->events = removeEventFromList(root->events, eventIndex, got);
         if (!got) {
-            trace("avl", avlOp, "notFound", to_string(time), time, eventIndex);
             return root;
         }
         removed = true;
         if (root->events) {
-            trace("avl", avlOp, "sameTime", to_string(time), root->time, eventIndex);
             return root;                              // node still holds other events
         }
         if (!root->left || !root->right) {            // zero or one child
             TimeNode *child = root->left ? root->left : root->right;
-            trace("avl", avlOp, "deleteNode", to_string(time), time, 0);
             delete root;
             avlNodes--;
             return child;
@@ -660,18 +577,14 @@ static TimeNode *removeTimeNode(TimeNode *root, int time, int eventIndex, bool &
         root->events = succ->events;
         root->right = removeMinNode(root->right);
         avlNodes--;
-        trace("avl", avlOp, "replaceNode", to_string(time), root->time, eventIndex);
     }
     return rebalanceTree(root);
 }
 
 bool avlRemove(int time, int eventIndex) {
     avlOp = "remove";
-    traceBegin("avl", "remove");
     bool removed = false;
     avlRoot = removeTimeNode(avlRoot, time, eventIndex, removed);
-    trace("avl", avlOp, removed ? "removed" : "missing", to_string(time), time, eventIndex);
-    traceEnd();
     return removed;
 }
 
@@ -717,7 +630,6 @@ static void rangeCollect(TimeNode *n, int lo, int hi, int out[], int &count) {
     if (n->time >= lo && n->time <= hi) {
         for (EventPtr *p = n->events; p && count < MAX_EVENTS; p = p->next) {
             out[count++] = p->eventIndex;
-            trace("avl", "range", "collect", to_string(n->time), n->time, p->eventIndex);
         }
     }
     if (n->time < hi) rangeCollect(n->right, lo, hi, out, count);
@@ -726,9 +638,7 @@ static void rangeCollect(TimeNode *n, int lo, int hi, int out[], int &count) {
 int avlRange(int t1, int t2, int out[]) {
     int count = 0;
     if (t1 > t2) { int tmp = t1; t1 = t2; t2 = tmp; }
-    traceBegin("avl", "range");
     rangeCollect(avlRoot, t1, t2, out, count);
-    traceEnd();
     return count;
 }
 
@@ -753,12 +663,10 @@ void enqueueEvent(int eventIndex) {
     if (!queueRear) queueFront = queueRear = node;
     else { queueRear->next = node; queueRear = node; }
     queueCount++;
-    trace("queue", "incoming", "enqueue", events[eventIndex].srcIp, queueCount, eventIndex);
 }
 
 int dequeueEvent() {
     if (!queueFront) {
-        trace("queue", "incoming", "empty", "", 0, -1);
         return -1;
     }
     QueueNode *node = queueFront;
@@ -767,7 +675,6 @@ int dequeueEvent() {
     if (!queueFront) queueRear = NULL;
     delete node;
     queueCount--;
-    trace("queue", "incoming", "dequeue", events[idx].srcIp, queueCount, idx);
     return idx;
 }
 
@@ -781,7 +688,6 @@ static void mergeRange(int left, int mid, int right) {
     while (i <= mid && j <= right) {
         bool takeLeft = events[i].time < events[j].time ||
                         (events[i].time == events[j].time && events[i].id <= events[j].id);
-        trace("sort", "merge", "compare", "", i, j);
         if (takeLeft) mergeBuffer[k++] = events[i++];
         else mergeBuffer[k++] = events[j++];
     }
@@ -789,7 +695,6 @@ static void mergeRange(int left, int mid, int right) {
     while (j <= right) mergeBuffer[k++] = events[j++];
     for (int x = left; x <= right; x++) {
         events[x] = mergeBuffer[x];
-        trace("sort", "merge", "write", "", x, events[x].time);
     }
 }
 
@@ -802,23 +707,17 @@ static void mergeSortRec(int left, int right) {
 }
 
 void mergeSortEvents() {
-    traceBegin("sort", "merge");
     if (eventCount > 1) mergeSortRec(0, eventCount - 1);
-    traceEnd();
 }
 
 // ---------------- binary search over events[] by time ----------------
 int lowerBoundTime(int minute) {
-    traceBegin("search", "binary");
     int lo = 0, hi = eventCount;
     while (lo < hi) {
         int mid = lo + (hi - lo) / 2;
-        trace("search", "binary", "compare", "", mid, events[mid].time);
         if (events[mid].time < minute) lo = mid + 1;
         else hi = mid;
     }
-    trace("search", "binary", "found", "", lo, minute);
-    traceEnd();
     return lo;                      // first index with time >= minute
 }
 
@@ -834,17 +733,11 @@ int upperBoundTime(int minute) {
 
 // ---------------- linear search by event id ----------------
 int linearSearchEventById(int id) {
-    traceBegin("search", "linear");
     for (int i = 0; i < eventCount; i++) {
-        trace("search", "linear", "compare", "", i, events[i].id);
         if (events[i].id == id) {
-            trace("search", "linear", "found", "", i, id);
-            traceEnd();
             return i;
         }
     }
-    trace("search", "linear", "notFound", "", -1, id);
-    traceEnd();
     return -1;
 }
 
@@ -885,28 +778,21 @@ void trieClear(TrieNode *&root) {
 
 bool trieInsert(TrieNode *&root, const string &key) {
     if (key.empty()) return false;
-    traceBegin("trie", "insert");
     if (!root) root = new TrieNode();
     TrieNode *p = root;
     for (int i = 0; i < (int)key.size(); i++) {
         int idx = trieCharIndex(key[i]);
         if (idx < 0) {
-            trace("trie", "insert", "invalidChar", key, i, 0);
-            traceEnd();
             return false;
         }
         if (!p->child[idx]) {
             p->child[idx] = new TrieNode();
-            trace("trie", "insert", "newNode", key, i, idx);
         } else {
-            trace("trie", "insert", "step", key, i, idx);
         }
         p = p->child[idx];
     }
     bool added = !p->isEnd;
     p->isEnd = true;
-    trace("trie", "insert", added ? "newKey" : "exists", key, (int)key.size(), 0);
-    traceEnd();
     return added;
 }
 
@@ -927,7 +813,6 @@ static void collectTrieKeys(TrieNode *n, string &current, string out[], int maxO
     if (!n || count >= maxOut) return;
     if (n->isEnd) {
         out[count++] = current;
-        trace("trie", "prefix", "match", current, count, 0);
     }
     for (int i = 0; i < TRIE_ALPHA && count < maxOut; i++) {
         if (!n->child[i]) continue;
@@ -938,23 +823,18 @@ static void collectTrieKeys(TrieNode *n, string &current, string out[], int maxO
 }
 
 int triePrefixSearch(TrieNode *root, const string &prefix, string out[], int maxOut) {
-    traceBegin("trie", "prefix");
-    if (!root || maxOut <= 0) { traceEnd(); return 0; }
+    if (!root || maxOut <= 0) return 0;
     TrieNode *p = root;
     for (int i = 0; i < (int)prefix.size(); i++) {
         int idx = trieCharIndex(prefix[i]);
         if (idx < 0 || !p->child[idx]) {
-            trace("trie", "prefix", "noMatch", prefix, i, 0);
-            traceEnd();
             return 0;
         }
         p = p->child[idx];
-        trace("trie", "prefix", "step", prefix, i, idx);
     }
     string current = prefix;
     int count = 0;
     collectTrieKeys(p, current, out, maxOut, count);
-    traceEnd();
     return count;
 }
 
@@ -964,7 +844,6 @@ static TrieNode *removeTrieNode(TrieNode *node, const string &key, int pos, bool
         if (node->isEnd) {
             node->isEnd = false;
             removed = true;
-            trace("trie", "remove", "clearKey", key, pos, 0);
         }
     } else {
         int idx = trieCharIndex(key[pos]);
@@ -972,7 +851,6 @@ static TrieNode *removeTrieNode(TrieNode *node, const string &key, int pos, bool
             node->child[idx] = removeTrieNode(node->child[idx], key, pos + 1, removed);
     }
     if (!node->isEnd && !trieHasChildren(node)) {
-        trace("trie", "remove", "prune", key, pos, 0);
         delete node;
         return NULL;
     }
@@ -980,11 +858,8 @@ static TrieNode *removeTrieNode(TrieNode *node, const string &key, int pos, bool
 }
 
 bool trieRemove(TrieNode *&root, const string &key) {
-    traceBegin("trie", "remove");
     bool removed = false;
     root = removeTrieNode(root, key, 0, removed);
-    trace("trie", "remove", removed ? "removed" : "missing", key, 0, 0);
-    traceEnd();
     return removed;
 }
 
@@ -1024,7 +899,6 @@ static bool alertComesFirst(int a, int b) {
 
 void alertHeapClear() {
     alertHeapCount = 0;
-    trace("heap", "alertPQ", "clear", "", 0, 0);
 }
 
 int alertHeapSize() { return alertHeapCount; }
@@ -1036,48 +910,35 @@ int alertHeapPeek() {
 void alertHeapPush(int alertIndex) {
     if (alertIndex < 0 || alertIndex >= alertCount) return;
     if (alertHeapCount >= MAX_ALERTS) return;
-    traceBegin("heap", "push");
     int i = alertHeapCount++;
     alertHeap[i] = alertIndex;
-    trace("heap", "push", "insert", alerts[alertIndex].srcIp, i, alerts[alertIndex].severity);
     while (i > 0) {
         int p = (i - 1) / 2;
-        trace("heap", "push", "compare", alerts[alertHeap[i]].srcIp, i, p);
         if (!alertComesFirst(alertHeap[i], alertHeap[p])) break;
         int tmp = alertHeap[i]; alertHeap[i] = alertHeap[p]; alertHeap[p] = tmp;
-        trace("heap", "push", "swap", alerts[alertHeap[p]].srcIp, i, p);
         i = p;
     }
-    traceEnd();
 }
 
 int alertHeapPop() {
-    traceBegin("heap", "pop");
     if (alertHeapCount == 0) {
-        trace("heap", "pop", "empty", "", 0, 0);
-        traceEnd();
         return -1;
     }
     int top = alertHeap[0];
     alertHeap[0] = alertHeap[--alertHeapCount];
-    trace("heap", "pop", "removeTop", alerts[top].srcIp, 0, alerts[top].severity);
     int i = 0;
     while (alertHeapCount > 0) {
         int left = 2 * i + 1, right = 2 * i + 2, best = i;
         if (left < alertHeapCount) {
-            trace("heap", "pop", "compare", "", left, i);
             if (alertComesFirst(alertHeap[left], alertHeap[best])) best = left;
         }
         if (right < alertHeapCount) {
-            trace("heap", "pop", "compare", "", right, best);
             if (alertComesFirst(alertHeap[right], alertHeap[best])) best = right;
         }
         if (best == i) break;
         int tmp = alertHeap[i]; alertHeap[i] = alertHeap[best]; alertHeap[best] = tmp;
-        trace("heap", "pop", "swap", "", i, best);
         i = best;
     }
-    traceEnd();
     return top;
 }
 
@@ -1093,48 +954,39 @@ static bool rankComesFirst(const RankItem &a, const RankItem &b) {
     return a.name < b.name;
 }
 
-static void rankSiftDown(RankItem heap[], int n, int i, const string &op) {
+static void rankSiftDown(RankItem heap[], int n, int i) {
     while (true) {
         int left = 2 * i + 1, right = 2 * i + 2, best = i;
         if (left < n && rankComesFirst(heap[left], heap[best])) best = left;
         if (right < n && rankComesFirst(heap[right], heap[best])) best = right;
         if (best == i) break;
-        trace("heap", op, "swap", heap[i].name, i, best);
         RankItem tmp = heap[i]; heap[i] = heap[best]; heap[best] = tmp;
         i = best;
     }
 }
 
 void maxHeapBuildRank(RankItem heap[], int n) {
-    traceBegin("heap", "build");
-    for (int i = n / 2 - 1; i >= 0; i--) rankSiftDown(heap, n, i, "build");
-    traceEnd();
+    for (int i = n / 2 - 1; i >= 0; i--) rankSiftDown(heap, n, i);
 }
 
 void maxHeapPushRank(RankItem heap[], int &n, RankItem item, int capacity) {
     if (n >= capacity) return;
-    traceBegin("heap", "maxPush");
     int i = n++;
     heap[i] = item;
-    trace("heap", "maxPush", "insert", item.name, i, item.score);
     while (i > 0) {
         int p = (i - 1) / 2;
         if (!rankComesFirst(heap[i], heap[p])) break;
         RankItem tmp = heap[i]; heap[i] = heap[p]; heap[p] = tmp;
-        trace("heap", "maxPush", "swap", heap[p].name, i, p);
         i = p;
     }
-    traceEnd();
 }
 
 RankItem maxHeapPopRank(RankItem heap[], int &n) {
     RankItem top;
     if (n <= 0) return top;
-    traceBegin("heap", "maxPop");
     top = heap[0];
     heap[0] = heap[--n];
-    if (n > 0) rankSiftDown(heap, n, 0, "maxPop");
-    traceEnd();
+    if (n > 0) rankSiftDown(heap, n, 0);
     return top;
 }
 
@@ -1144,40 +996,31 @@ static void quickSortRec(RankItem arr[], int low, int high) {
     RankItem pivot = arr[high];
     int i = low - 1;
     for (int j = low; j < high; j++) {
-        trace("sort", "quick", "compare", arr[j].name, j, high);
         if (rankComesFirst(arr[j], pivot)) {
             i++;
             RankItem tmp = arr[i]; arr[i] = arr[j]; arr[j] = tmp;
-            if (i != j) trace("sort", "quick", "swap", arr[i].name, i, j);
         }
     }
     RankItem tmp = arr[i + 1]; arr[i + 1] = arr[high]; arr[high] = tmp;
-    trace("sort", "quick", "pivot", pivot.name, i + 1, pivot.score);
     quickSortRec(arr, low, i);
     quickSortRec(arr, i + 2, high);
 }
 
 void quickSortRanks(RankItem arr[], int low, int high) {
-    traceBegin("sort", "quick");
     quickSortRec(arr, low, high);
-    traceEnd();
 }
 
 // ---------------- insertion sort of alerts by severity ----------------
 void insertionSortAlertIndices(int idx[], int n) {
-    traceBegin("sort", "insertion");
     for (int i = 1; i < n; i++) {
         int key = idx[i];
         int j = i - 1;
         while (j >= 0 && alertComesFirst(key, idx[j])) {
             idx[j + 1] = idx[j];
-            trace("sort", "insertion", "shift", alerts[key].srcIp, j, j + 1);
             j--;
         }
         idx[j + 1] = key;
-        trace("sort", "insertion", "place", alerts[key].srcIp, j + 1, alerts[key].severity);
     }
-    traceEnd();
 }
 
 // ---------------- analyst circular queue ----------------
@@ -1186,37 +1029,27 @@ static int analystFront = 0, analystRear = 0, analystRingCount = 0;
 
 void analystRingInit() {
     analystFront = analystRear = analystRingCount = 0;
-    traceBegin("circularqueue", "init");
     for (int i = 0; i < MAX_ANALYSTS; i++) {
         analystRing[analystRear] = i;
         analystRear = (analystRear + 1) % MAX_ANALYSTS;
         analystRingCount++;
-        trace("circularqueue", "init", "enqueue", "analyst", analystRear, i);
     }
-    traceEnd();
 }
 
 int analystRingSize() { return analystRingCount; }
 
 // Dequeue the next analyst, then enqueue the same analyst at the rear.
 int analystRingNext() {
-    traceBegin("circularqueue", "next");
     if (analystRingCount == 0) {
-        trace("circularqueue", "next", "empty", "", analystFront, -1);
-        traceEnd();
         return -1;
     }
     int value = analystRing[analystFront];
-    trace("circularqueue", "next", "dequeue", "analyst", analystFront, value);
     analystFront = (analystFront + 1) % MAX_ANALYSTS;
     analystRingCount--;
 
     analystRing[analystRear] = value;
-    trace("circularqueue", "next", "enqueue", "analyst", analystRear, value);
     analystRear = (analystRear + 1) % MAX_ANALYSTS;
-    if (analystRear == 0) trace("circularqueue", "next", "wrap", "", analystRear, value);
     analystRingCount++;
-    traceEnd();
     return value;
 }
 
@@ -1239,12 +1072,10 @@ void historyPush(const string &action, int alertId, int oldStatus, int newStatus
     node->next = historyTop;
     historyTop = node;
     historyCount++;
-    trace("stack", "history", "push", action, historyCount, alertId);
 }
 
 bool historyPop(HistoryNode &out) {
     if (!historyTop) {
-        trace("stack", "history", "empty", "", 0, 0);
         return false;
     }
     HistoryNode *node = historyTop;
@@ -1261,7 +1092,6 @@ bool historyPop(HistoryNode &out) {
     historyTop = node->next;
     delete node;
     historyCount--;
-    trace("stack", "history", "pop", out.action, historyCount, out.alertId);
     return true;
 }
 

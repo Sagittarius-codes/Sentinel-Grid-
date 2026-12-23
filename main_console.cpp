@@ -1,5 +1,4 @@
 #include "monitor.h"
-#include "trace.h"
 #include <iostream>
 
 using namespace std;
@@ -1075,7 +1074,6 @@ static void analyticsMenu() {
 // ===========================================================
 //  SYSTEM MENU, FULL DEMO AND MAIN
 // ===========================================================
-static bool consoleTraceVerbose = false;
 
 static void saveAction() {
     string message;
@@ -1096,8 +1094,7 @@ static void systemMenu() {
         cout << "1. Save all data to text files\n";
         cout << "2. Load all data from text files\n";
         cout << "3. Reload default network topology\n";
-        cout << "4. Toggle verbose trace output\n";
-        cout << "5. Restore default detection rules and indicators (clears alerts)\n";
+        cout << "4. Restore default detection rules and indicators (clears alerts)\n";
         cout << "0. Back\n";
         int choice;
         if (!readInt("Choice: ", choice)) continue;
@@ -1109,11 +1106,6 @@ static void systemMenu() {
                 cout << "  Default topology reloaded (" << deviceCount << " devices).\n";
                 break;
             case 4:
-                consoleTraceVerbose = !consoleTraceVerbose;
-                setTraceVerbose(consoleTraceVerbose);
-                cout << "  Verbose trace output is now " << (consoleTraceVerbose ? "ON" : "OFF") << ".\n";
-                break;
-            case 5:
                 initDetection();
                 cout << "  Default rules, indicators and analyst ring restored; alerts cleared.\n";
                 break;
