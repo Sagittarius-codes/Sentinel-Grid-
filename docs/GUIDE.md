@@ -38,16 +38,15 @@ DSA/
 │                          heaps, sorts, searches, analyst ring, history stack)
 ├── monitor.cpp            domain logic: seeds, generator, rules, alerts, investigation,
 │                          analytics, reports, persistence
-├── trace.h / trace.cpp    lightweight tracing hook used by the Displays page
 ├── main_console.cpp       Phase 1 console front end + scripted full demo
-├── gui/                   Phase 2 Qt 6 Widgets desktop application
-│   ├── CMakeLists.txt     Qt target that compiles the same core files
-│   ├── resources.qrc      bundled Inter + JetBrains Mono fonts
-│   ├── fonts/             font files and their OFL licences
-│   ├── README.md          GUI build/run instructions
-│   └── src/               MainWindow, UiCommon, GraphLayout, TraceCollector,
-│       ├── widgets/       TopologyMap, TraceCanvas, BarChart, KpiCard, ...
-│       └── pages/         Dashboard ... System (one file per page)
+├── vite-app/              Phase 2 web GUI (Vite + React 19 + TS + Tailwind + shadcn/ui)
+│   ├── README.md          web app build/run instructions
+│   └── src/
+│       ├── sim/core.ts    TypeScript port of the core (same seed, rules, structures)
+│       ├── sim/store.ts   subscription store + pipeline actions
+│       ├── pages/         Dashboard ... System (one file per page)
+│       ├── components/    KpiCard, BarChart, Toast, ui/ (shadcn components)
+│       └── hooks/         use-sim (re-render on simulation changes)
 ├── docs/
 │   ├── REPORT.md          architecture report
 │   ├── FLOWCHARTS.md      Mermaid and ASCII flowcharts
@@ -70,10 +69,11 @@ CMake target compiles the same `trace.cpp`, `structures.cpp` and `monitor.cpp`. 
 different front end that reads the same global arrays and calls the same functions. This is why
 the console and the GUI always show identical numbers for the same seed.
 
-The only integration point that is GUI-specific is tracing: the core calls `trace(...)` at
-meaningful algorithm steps, and `TraceCollector` installs itself with `setTraceSink()`. The
-Displays page then replays the recorded sessions step by step. The console leaves the sink
-unset (or toggles verbose printing), so tracing costs nothing there.
+The web GUI does not link the C++ core directly: `vite-app/src/sim/core.ts` is a faithful
+TypeScript port of the same constants, seeded generator, hand-written structures, rules and
+workflow. Both implementations therefore produce the same results for the same seed (1,200
+events, 34 alerts, 201 suppressed duplicates). The C++ version remains the graded console
+artifact and the reference implementation.
 
 ## 4. Core architecture
 
@@ -98,7 +98,7 @@ unset (or toggles verbose printing), so tracing costs nothing there.
                     +----------------+-----------------+
                                      | uses
                     +----------------v-----------------+
-                    |  monitor.h  (contract) + trace   |
+                    |      monitor.h  (contract)       |
                     +----------------------------------+
 ```
 
@@ -207,6 +207,12 @@ Each chapter in `docs/code/` covers a group of files with a table of line ranges
 gives a short verbatim snippet and a plain-English explanation; the ranges of each file cover
 **every line** of that file exactly once (verified by `docs/code/verify_coverage.ps1`).
 Line numbers refer to the files as committed.
+
+> **Historical note:** the chapters in `docs/code/` were written against an earlier revision
+> that still had the Qt 6 desktop GUI and the tracing/Displays feature. That GUI has since been
+> replaced by the React web app in `vite-app/`, and tracing was removed from the C++ core. The
+> chapters are kept as an archive of that design (their line numbers may no longer match the
+> current tree). The web GUI is documented in `vite-app/README.md`.
 
 | Chapter | Files | Focus |
 |---|---|---|

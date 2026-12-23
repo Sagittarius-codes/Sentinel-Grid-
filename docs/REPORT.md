@@ -1,8 +1,11 @@
 # Sentinel Grid — Project Report (Phase 1: Console Core)
 
+> **Note:** this document was written for the Phase 1 console build. The verbose-trace option and the Qt desktop GUI it mentions have since been removed; the Phase 2 web GUI lives in `vite-app/`.
+
+
 **Course:** Data Structures — End-Semester Project (Project 4)
 **Title:** Cybersecurity Network Monitoring and Intrusion Detection Simulator
-**Language:** C++17 · **Build:** `g++ -std=c++17 -Wall -Wextra trace.cpp structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe`
+**Language:** C++17 · **Build:** `g++ -std=c++17 -Wall -Wextra structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe`
 **Data:** 100% simulated in memory; no real system is contacted.
 
 ---

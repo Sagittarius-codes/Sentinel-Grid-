@@ -1,3 +1,5 @@
+> **Historical chapter.** This chapter documents the code as it was before the Qt desktop GUI was replaced by the React web app and before the tracing/Displays feature was removed. Line numbers refer to that earlier revision and may not match the current tree.
+
 # Chapter 05 — GUI Build System and Application Shell
 
 This chapter covers the Qt project definition, the resource bundle, the `main()` bootstrap, and

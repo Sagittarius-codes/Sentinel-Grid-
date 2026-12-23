@@ -1,3 +1,5 @@
+> **Historical chapter.** This chapter documents the code as it was before the Qt desktop GUI was replaced by the React web app and before the tracing/Displays feature was removed. Line numbers refer to that earlier revision and may not match the current tree.
+
 # Chapter 07 — Widgets: Badges and Cards
 
 This chapter covers the small composite widgets used across the pages: `StatusBadge`, `KpiCard`

@@ -1,3 +1,5 @@
+> **Historical chapter.** This chapter documents the code as it was before the Qt desktop GUI was replaced by the React web app and before the tracing/Displays feature was removed. Line numbers refer to that earlier revision and may not match the current tree.
+
 # Chapter 03 — Domain Logic: Generator, Detection, Workflow, Analytics, Files
 
 `monitor.cpp` is the "brain" of the simulator: it owns the seeded device templates, the

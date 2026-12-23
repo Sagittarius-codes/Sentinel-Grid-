@@ -1,5 +1,8 @@
 # Sentinel Grid — User Manual (Phase 1 Console)
 
+> **Note:** this document was written for the Phase 1 console build. The verbose-trace option and the Qt desktop GUI it mentions have since been removed; the Phase 2 web GUI lives in `vite-app/`.
+
+
 This manual explains every screen of the console program and walks through common analyst tasks.
 The program uses only simulated data and never touches a real network.
 
@@ -8,7 +11,7 @@ The program uses only simulated data and never touches a real network.
 ## 1. Starting the program
 
 ```
-g++ -std=c++17 -Wall -Wextra trace.cpp structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe
+g++ -std=c++17 -Wall -Wextra structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe
 .\cyber_monitor.exe
 ```
 

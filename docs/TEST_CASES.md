@@ -1,6 +1,9 @@
 # Sentinel Grid — Test Cases and Actual Results
 
-**Build tested:** `g++ -std=c++17 -Wall -Wextra trace.cpp structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe`
+> **Note:** this document was written for the Phase 1 console build. The verbose-trace option and the Qt desktop GUI it mentions have since been removed; the Phase 2 web GUI lives in `vite-app/`.
+
+
+**Build tested:** `g++ -std=c++17 -Wall -Wextra structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe`
 **Result:** builds cleanly with 0 errors and 0 warnings (g++ 16.2, MSYS2 UCRT64, Windows).
 **Method:** each case was executed against the compiled console program with scripted stdin lines
 (one menu choice or prompted value per line). The "Actual result" column quotes the observed
@@ -12,7 +15,7 @@ output. Data are deterministic (fixed topology, RNG seed `20261223u`), so runs a
 
 | ID | Test case | Input / steps | Expected | Actual result | Status |
 |---|---|---|---|---|---|
-| T-B01 | Clean build with warnings enabled | `g++ -std=c++17 -Wall -Wextra trace.cpp structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe` | No errors, no warnings | Build succeeded with no diagnostics | Pass |
+| T-B01 | Clean build with warnings enabled | `g++ -std=c++17 -Wall -Wextra structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe` | No errors, no warnings | Build succeeded with no diagnostics | Pass |
 | T-B02 | Invalid numeric menu input | Main: `abc`, then `99`, then `0` | Re-prompt on non-number; reject out-of-range option; exit cleanly | `Invalid number, try again.` → `Invalid option.` → `Goodbye.` | Pass |
 | T-B03 | Empty-state operations | Main 3→7 (run detection with no events); 4→2 (peek PQ); 4→6 (status update); 6→1 (top IPs); 0→0 | Friendly messages, no crash | `No events yet. Generate events first.` / `Priority queue is empty.` / `No alerts. Run detection first.` / `No alerts yet. Run detection first.` | Pass |
 | T-B04 | Duplicate device rejection | Topology 1→3: add `test-router` `10.0.9.1` type 1, then add `test-router` `10.0.9.2` type 1 | First succeeds, duplicate rejected | `Added test-router as Router.` then `Could not add device (duplicate ID/IP, empty field, or table full).` | Pass |

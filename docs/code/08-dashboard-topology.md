@@ -1,3 +1,5 @@
+> **Historical chapter.** This chapter documents the code as it was before the Qt desktop GUI was replaced by the React web app and before the tracing/Displays feature was removed. Line numbers refer to that earlier revision and may not match the current tree.
+
 # Chapter 08 — Pages: Dashboard and Topology
 
 This chapter covers the landing page and the interactive topology page. Each page is a plain

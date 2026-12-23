@@ -1,6 +1,6 @@
 # Sentinel Grid — Cybersecurity Network Monitoring & Intrusion Detection Simulator
 
-**Data Structures End-Semester Project (Project 4)** · Phase 1: console core · Phase 2: Qt 6 desktop GUI
+**Data Structures End-Semester Project (Project 4)** · Phase 1: console core · Phase 2: React web GUI
 
 A self-contained C++17 simulator that models a small monitored network, generates **1,200 simulated
 security events** (including planted attack patterns), indexes and searches them with hand-written
@@ -22,7 +22,7 @@ through an alert workflow, and produces investigation/security reports.
 | 4. Alert workflow | Min-heap priority queue, analyst round-robin, status updates, undo, escalation report | Priority queue, circular queue, history stack, insertion sort |
 | 5. Investigation | Per-IP activity, prefix lookup, neighbor view, path trace, suspicious timeline, incident report | Hash table, trie, adjacency list, Dijkstra, AVL tree |
 | 6. Analytics & reports | Top alert IPs, severity/rule counts, busiest devices, hourly activity, average resolution time, daily/weekly reports | Max heap, quick sort, insertion sort |
-| System | Save/load all data to text files, reload defaults, verbose trace toggle | File persistence |
+| System | Save/load all data to text files, reload defaults | File persistence |
 
 ### Required data structures — where each one does real work
 
@@ -38,7 +38,7 @@ through an alert workflow, and produces investigation/security reports.
 - **Sorts** — merge sort (events by time then id), quick sort (device event-volume ranking), insertion sort (alerts by severity).
 - **Searches** — linear search (event by ID), binary search (event time window bounds), hash search (IP activity), trie search (IP prefix).
 
-Core implementation files (`monitor.h`, `structures.cpp`, `monitor.cpp`, `trace.h`, `trace.cpp`) use
+Core implementation files (`monitor.h`, `structures.cpp`, `monitor.cpp`) use
 only fixed arrays, raw pointers, structs with small constructors, recursion, and `<iostream>`,
 `<string>`, `<fstream>`. No STL containers, no `<algorithm>`, no classes/templates/smart pointers.
 
@@ -51,19 +51,18 @@ only fixed arrays, raw pointers, structs with small constructors, recursion, and
 | `monitor.h` | Shared constants, structs, globals, and function prototypes |
 | `structures.cpp` | Graph, hash table, AVL tree, queue, tries, heaps, sorts, analyst ring, history stack |
 | `monitor.cpp` | Seeded topology data, event generator, detection rules, alert workflow, investigation/analytics, reports, persistence |
-| `trace.h`, `trace.cpp` | Lightweight trace hook (`TraceRecord`, `TraceSink`) used for step-by-step operation recording; silent by default |
 | `main_console.cpp` | Console menus, input validation, formatting, full demonstration |
-| `gui/` | Phase 2 Qt 6 Widgets application (see `gui/README.md`) |
+| `vite-app/` | Phase 2 web GUI: Vite + React 19 + TypeScript + Tailwind 4 + shadcn/ui (see `vite-app/README.md`) |
 | `docs/REPORT.md` | Architecture, module design, limitations, future work |
 | `docs/FLOWCHARTS.md` | System and algorithm flowcharts |
 | `docs/TEST_CASES.md` | Test cases with actual observed results |
 | `docs/USER_MANUAL.md` | Step-by-step usage guide and menu reference |
 
-**Phase 2** adds the Qt 6 desktop GUI in `gui/`: nine interactive pages (Dashboard, Topology,
-Events, Detection, Alerts, Investigation, Analytics, **Displays**, System), a hand-painted topology
-map, and a Displays trace visualizer that installs a collector through `setTraceSink()` and replays
-every recorded data-structure operation step by step. The GUI links the same core files unchanged.
-See [`gui/README.md`](gui/README.md) for build and run instructions.
+**Phase 2** is the web GUI in `vite-app/`: a TypeScript port of the same simulation (same seed,
+constants, rules and hand-written structures) rendered with React 19, Tailwind 4 and shadcn/ui.
+Eight pages (Dashboard, Topology, Events, Detection, Alerts, Investigation, Analytics, System)
+cover the whole pipeline interactively. See [`vite-app/README.md`](vite-app/README.md) for build
+and run instructions.
 
 ---
 
@@ -72,14 +71,14 @@ See [`gui/README.md`](gui/README.md) for build and run instructions.
 Requires a C++17 compiler (tested with MSYS2 MinGW-w64 `g++ 16.2`, Windows).
 
 ```powershell
-g++ -std=c++17 -Wall -Wextra trace.cpp structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe
+g++ -std=c++17 -Wall -Wextra structures.cpp monitor.cpp main_console.cpp -o cyber_monitor.exe
 .\cyber_monitor.exe
 ```
 
 Linux/macOS:
 
 ```bash
-g++ -std=c++17 -Wall -Wextra trace.cpp structures.cpp monitor.cpp main_console.cpp -o cyber_monitor
+g++ -std=c++17 -Wall -Wextra structures.cpp monitor.cpp main_console.cpp -o cyber_monitor
 ./cyber_monitor
 ```
 

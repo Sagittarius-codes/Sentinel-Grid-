@@ -1,3 +1,5 @@
+> **Historical chapter.** This chapter documents the code as it was before the Qt desktop GUI was replaced by the React web app and before the tracing/Displays feature was removed. Line numbers refer to that earlier revision and may not match the current tree.
+
 # Chapter 11 — Pages: Analytics, Displays and System
 
 This chapter covers the reporting dashboard, the trace-replay page and the persistence/diagnostics page. Each is a plain `QWidget` built with `Ui::AppContext`, reading core globals and calling core functions. Line numbers are 1-based and match the committed files.

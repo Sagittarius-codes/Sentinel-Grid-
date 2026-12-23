@@ -1,3 +1,5 @@
+> **Historical chapter.** This chapter documents the code as it was before the Qt desktop GUI was replaced by the React web app and before the tracing/Displays feature was removed. Line numbers refer to that earlier revision and may not match the current tree.
+
 # Chapter 01 — The Shared Contract and the Trace Hook
 
 This chapter covers the three smallest but most important files: `monitor.h`, the single header
