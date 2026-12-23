@@ -3,12 +3,15 @@
 *.o
 *.obj
 *.out
+/gui/build/
+/gui/bin/
 
 # Runtime save files and generated reports (written to current working directory)
 /*.txt
 
 # Local test captures and temporary folders
 /test_outputs/
+/smoke_shots/
 /.tmp/
 
 # Course-provided materials kept locally (not part of the source repo)

@@ -1,6 +1,6 @@
 # Sentinel Grid — Cybersecurity Network Monitoring & Intrusion Detection Simulator
 
-**Data Structures End-Semester Project (Project 4)** · Phase 1: console core
+**Data Structures End-Semester Project (Project 4)** · Phase 1: console core · Phase 2: Qt 6 desktop GUI
 
 A self-contained C++17 simulator that models a small monitored network, generates **1,200 simulated
 security events** (including planted attack patterns), indexes and searches them with hand-written
@@ -53,14 +53,17 @@ only fixed arrays, raw pointers, structs with small constructors, recursion, and
 | `monitor.cpp` | Seeded topology data, event generator, detection rules, alert workflow, investigation/analytics, reports, persistence |
 | `trace.h`, `trace.cpp` | Lightweight trace hook (`TraceRecord`, `TraceSink`) used for step-by-step operation recording; silent by default |
 | `main_console.cpp` | Console menus, input validation, formatting, full demonstration |
+| `gui/` | Phase 2 Qt 6 Widgets application (see `gui/README.md`) |
 | `docs/REPORT.md` | Architecture, module design, limitations, future work |
 | `docs/FLOWCHARTS.md` | System and algorithm flowcharts |
 | `docs/TEST_CASES.md` | Test cases with actual observed results |
 | `docs/USER_MANUAL.md` | Step-by-step usage guide and menu reference |
 
-Phase 2 (planned, not part of this console build) adds a Qt 6 desktop GUI with an interactive
-topology view, alert pages, and a **Displays** trace visualizer that installs a collector through
-`setTraceSink()`.
+**Phase 2** adds the Qt 6 desktop GUI in `gui/`: nine interactive pages (Dashboard, Topology,
+Events, Detection, Alerts, Investigation, Analytics, **Displays**, System), a hand-painted topology
+map, and a Displays trace visualizer that installs a collector through `setTraceSink()` and replays
+every recorded data-structure operation step by step. The GUI links the same core files unchanged.
+See [`gui/README.md`](gui/README.md) for build and run instructions.
 
 ---
 
