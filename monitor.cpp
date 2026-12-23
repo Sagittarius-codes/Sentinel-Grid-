@@ -1,5 +1,4 @@
 #include "monitor.h"
-#include "trace.h"
 #include <fstream>
 
 using namespace std;
@@ -358,7 +357,6 @@ static int createAlert(int eventIndex, int ruleIndex) {
         if (alerts[j].srcIp != e.srcIp) continue;
         if (e.time - alerts[j].time <= duplicateInterval) {
             suppressedAlertCount++;
-            trace("alerts", "create", "suppressed", e.srcIp, ruleIndex, e.id);
             return -1;
         }
     }
@@ -378,7 +376,6 @@ static int createAlert(int eventIndex, int ruleIndex) {
     a.resolvedTime = -1;
     hashAddAlert(e.srcIp);
     alertHeapPush(idx);
-    trace("alerts", "create", "new", e.srcIp, idx, rules[ruleIndex].id);
     return idx;
 }
 
@@ -451,7 +448,6 @@ int processNextAlert() {
         a.resolvedTime = -1;
         historyPush("Alert investigated", a.id, ALERT_OPEN, ALERT_INVESTIGATING,
                     oldAnalyst, a.analyst, -1, -1, simNow);
-        trace("alerts", "process", "assignAnalyst", a.srcIp, a.id, a.analyst);
         return idx;
     }
     return -1;
@@ -487,7 +483,6 @@ bool updateAlertStatus(int alertIndex, int newStatus) {
     historyPush(action, a.id, oldStatus, newStatus, oldAnalyst, newAnalyst,
                 oldResolved, newResolved, simNow);
     rebuildAlertHeap();
-    trace("alerts", "status", "update", a.srcIp, a.id, newStatus);
     return true;
 }
 
@@ -501,7 +496,6 @@ bool undoLastAlertAction() {
     a.analyst = h.oldAnalyst;
     a.resolvedTime = h.oldResolvedTime;
     rebuildAlertHeap();
-    trace("alerts", "undo", "restore", a.srcIp, a.id, h.oldStatus);
     return true;
 }
 

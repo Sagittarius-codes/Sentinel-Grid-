@@ -3,8 +3,10 @@
 *.o
 *.obj
 *.out
-/gui/build/
-/gui/bin/
+
+# Node / Vite
+node_modules/
+dist/
 
 # Runtime save files and generated reports (written to current working directory)
 /*.txt
