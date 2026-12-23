@@ -228,14 +228,6 @@ export const DEVICE_SEEDS: DeviceSeed[] = [
 export const WORKSTATIONS = [3, 4, 5, 6, 7, 8, 13];
 export const SERVERS = [9, 10, 11, 12, 14, 15];
 
-export function deviceSeedCount(): number {
-  return DEVICE_SEEDS.length;
-}
-
-export function getDeviceSeed(i: number): DeviceSeed | null {
-  return i >= 0 && i < DEVICE_SEEDS.length ? DEVICE_SEEDS[i] : null;
-}
-
 // ============================== topology ==================================
 export function deviceTypeName(type: number): string {
   switch (type) {
@@ -336,11 +328,6 @@ export function setLinkActive(a: string, b: string, up: boolean): boolean {
   for (let n = state.devices[u].head; n; n = n.next) if (n.to === v) { n.active = up; foundUV = true; }
   for (let n = state.devices[v].head; n; n = n.next) if (n.to === u) { n.active = up; foundVU = true; }
   return foundUV && foundVU;
-}
-
-export function linkIsActive(u: number, v: number): boolean {
-  for (let n = state.devices[u].head; n; n = n.next) if (n.to === v) return n.active;
-  return true;
 }
 
 export function setDeviceOnline(index: number, online: boolean): void {
@@ -531,20 +518,6 @@ export function hashEventCount(ip: string): number {
   return n;
 }
 
-export function hashRemoveIp(ip: string): number {
-  const b = hashIpIndex(ip);
-  let prev: HashEntry | null = null;
-  let e = state.hashTable[b];
-  while (e && e.key !== ip) { prev = e; e = e.next; }
-  if (!e) return 0;
-  let removed = 0;
-  for (let p = e.events; p; p = p.next) removed++;
-  if (prev) prev.next = e.next;
-  else state.hashTable[b] = e.next;
-  state.hashEntryCount--;
-  return removed;
-}
-
 export function hashAddAlert(ip: string): void {
   const b = hashIpIndex(ip);
   let e = state.hashTable[b];
@@ -693,16 +666,6 @@ export function avlRemove(time: number, eventIndex: number): boolean {
   return flag.removed;
 }
 
-export function avlFindTime(time: number): TimeNode | null {
-  let p = state.avlRoot;
-  while (p) {
-    if (time < p.time) p = p.left;
-    else if (time > p.time) p = p.right;
-    else return p;
-  }
-  return null;
-}
-
 export function avlClear(): void {
   state.avlRoot = null;
   state.avlNodes = 0;
@@ -791,28 +754,6 @@ function mergeSortRec(left: number, right: number): void {
 
 export function mergeSortEvents(): void {
   if (state.events.length > 1) mergeSortRec(0, state.events.length - 1);
-}
-
-export function lowerBoundTime(minute: number): number {
-  let lo = 0;
-  let hi = state.events.length;
-  while (lo < hi) {
-    const mid = lo + Math.floor((hi - lo) / 2);
-    if (state.events[mid].time < minute) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo; // first index with time >= minute
-}
-
-export function upperBoundTime(minute: number): number {
-  let lo = 0;
-  let hi = state.events.length;
-  while (lo < hi) {
-    const mid = lo + Math.floor((hi - lo) / 2);
-    if (state.events[mid].time <= minute) lo = mid + 1;
-    else hi = mid;
-  }
-  return lo; // first index with time > minute
 }
 
 export function linearSearchEventById(id: number): number {
