@@ -1,5 +1,5 @@
 import type { ReactNode } from "react"
-import type { Mark, Step, TreeNodeSnap } from "@/lib/dryrun"
+import type { Mark, Step, TreeNodeSnap, TrieNodeSnap } from "@/lib/dryrun"
 import { cn } from "@/lib/utils"
 
 const markClass: Record<Mark, string> = {
@@ -138,20 +138,88 @@ function TreeViz({ nodes, active }: { nodes: TreeNodeSnap[]; active: string[] })
   )
 }
 
-function TrieViz({ nodes, active }: { nodes: Array<{ id: string; label: string; depth: number; terminal?: boolean }>; active: string[] }) {
+function TrieViz({ nodes, active }: { nodes: TrieNodeSnap[]; active: string[] }) {
+  if (!nodes.length) {
+    return <div className="rounded-md border border-dashed border-border py-6 text-center font-mono text-xs text-muted-foreground">empty trie</div>
+  }
+  // Tidy tree layout: leaves take sequential slots, each parent is centred over its children.
+  const children = new Map<string | undefined, TrieNodeSnap[]>()
+  for (const n of nodes) {
+    const list = children.get(n.parent) ?? []
+    list.push(n)
+    children.set(n.parent, list)
+  }
+  const xs = new Map<string, number>()
+  let leaf = 0
+  const place = (n: TrieNodeSnap): number => {
+    const kids = children.get(n.id) ?? []
+    let x: number
+    if (kids.length === 0) {
+      x = leaf++
+    } else {
+      const childXs = kids.map(place)
+      x = (childXs[0] + childXs[childXs.length - 1]) / 2
+    }
+    xs.set(n.id, x)
+    return x
+  }
+  for (const n of nodes) if (!n.parent) place(n)
+
+  const gapX = 60
+  const gapY = 60
+  const padX = 32
+  const padY = 28
+  const maxX = Math.max(...xs.values())
+  const maxDepth = Math.max(...nodes.map((n) => n.depth))
+  const width = padX * 2 + maxX * gapX
+  const height = padY * 2 + maxDepth * gapY
+  const xOf = (id: string) => padX + (xs.get(id) ?? 0) * gapX
+  const yOf = (depth: number) => padY + depth * gapY
+  const byId = new Map(nodes.map((n) => [n.id, n]))
+
   return (
-    <div className="max-h-64 space-y-0.5 overflow-y-auto rounded-md border border-border/60 p-2 font-mono text-xs">
-      {nodes.map((n) => (
-        <div
-          key={n.id}
-          className={cn("flex items-center gap-1.5 rounded px-1.5 py-0.5 transition-colors", active.includes(n.id) ? "bg-neon-dim text-neon" : "text-muted-foreground")}
-          style={{ marginLeft: n.depth * 14 }}
-        >
-          <span className="text-muted-foreground/40">{n.depth === 0 ? "◉" : "└─"}</span>
-          <span className={cn("rounded border px-1.5 py-0.5", active.includes(n.id) ? "border-neon/50" : "border-border/70")}>{n.label}</span>
-          {n.terminal && <span className="rounded bg-emerald-500/15 px-1 text-[9px] text-emerald-600 dark:text-emerald-300">END</span>}
-        </div>
-      ))}
+    <div className="overflow-x-auto">
+      <div className="relative mx-auto" style={{ width, height }}>
+        <svg className="absolute inset-0" width={width} height={height} aria-hidden>
+          {nodes.map((n) => {
+            if (!n.parent) return null
+            const p = byId.get(n.parent)
+            if (!p) return null
+            const lit = active.includes(n.id) && active.includes(p.id)
+            return (
+              <line
+                key={n.id}
+                x1={xOf(p.id)}
+                y1={yOf(p.depth)}
+                x2={xOf(n.id)}
+                y2={yOf(n.depth)}
+                className={lit ? "stroke-neon" : "stroke-border"}
+                strokeWidth={1.5}
+              />
+            )
+          })}
+        </svg>
+        {nodes.map((n) => {
+          const isActive = active.includes(n.id)
+          return (
+            <div
+              key={n.id}
+              className={cn(
+                "absolute flex h-8 min-w-8 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-md border px-1.5 font-mono text-[11px] transition-all duration-300",
+                isActive
+                  ? "border-neon bg-neon-soft text-neon shadow-[0_0_16px_var(--neon-soft)]"
+                  : "border-border bg-card",
+                n.terminal && !isActive && "border-emerald-500/60",
+                n.depth === 0 && "rounded-full px-2"
+              )}
+              style={{ left: xOf(n.id), top: yOf(n.depth) }}
+            >
+              {n.label}
+              {n.terminal && <span className="absolute -top-1 -right-1 size-1.5 rounded-full bg-emerald-500" title="terminal node" />}
+            </div>
+          )
+        })}
+      </div>
     </div>
   )
 }

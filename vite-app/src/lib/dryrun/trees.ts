@@ -94,6 +94,11 @@ function avlSteps(): Step[] {
           )
         }
         newSub = rotateRight(n)
+        // Re-attach before recording so the snapshot shows the whole tree,
+        // not a subtree detached from its parent for one step.
+        if (!parentOf) root = newSub
+        else if (parentOf.left === n) parentOf.left = newSub
+        else parentOf.right = newSub
         push(
           `Right rotation at ${n.key}`,
           `Left-heavy subtree (balance ${balance}). Rotating right around ${n.key} restores the AVL property.`,
@@ -110,15 +115,15 @@ function avlSteps(): Step[] {
           )
         }
         newSub = rotateLeft(n)
+        if (!parentOf) root = newSub
+        else if (parentOf.left === n) parentOf.left = newSub
+        else parentOf.right = newSub
         push(
           `Left rotation at ${n.key}`,
           `Right-heavy subtree (balance ${balance}). Rotating left around ${n.key} restores the AVL property.`,
           [String(n.key), String(newSub.key)]
         )
       }
-      if (!parentOf) root = newSub
-      else if (parentOf.left === n) parentOf.left = newSub
-      else parentOf.right = newSub
     }
   }
 
@@ -146,9 +151,9 @@ function trieSteps(): Step[] {
 
   const snapshot = (): TrieNodeSnap[] => {
     const out: TrieNodeSnap[] = []
-    const walk = (n: TNode) => {
-      out.push({ id: n.id, label: n.label, depth: n.depth, terminal: n.terminal })
-      for (const c of [...n.children.values()].sort((a, b) => a.label.localeCompare(b.label))) walk(c)
+    const walk = (n: TNode, parent?: string) => {
+      out.push({ id: n.id, label: n.label, depth: n.depth, parent, terminal: n.terminal })
+      for (const c of [...n.children.values()].sort((a, b) => a.label.localeCompare(b.label))) walk(c, n.id)
     }
     walk(root)
     return out
@@ -197,6 +202,7 @@ function trieSteps(): Step[] {
       }
       path.push(child.id)
       push(`Search "${prefix}" - match "${seg}"`, `Followed the "${seg}" edge to depth ${child.depth}.`, [...path])
+      cur = child
     }
     push(
       `Prefix "${prefix}" found`,

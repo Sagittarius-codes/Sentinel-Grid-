@@ -22,6 +22,7 @@ export interface TrieNodeSnap {
   id: string
   label: string
   depth: number
+  parent?: string
   terminal?: boolean
 }
 
