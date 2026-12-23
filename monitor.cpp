@@ -124,6 +124,7 @@ int generateEvents(int count) {
     hashClear();
     avlClear();
     trieClear(ipTrie);
+    dllClear();
     resetAlertSystem();
     rngState = 20261223u;
 
@@ -934,6 +935,7 @@ bool loadAll(string &message) {
     int evCount = 0;
     if (!(fev >> evCount) || evCount < 0 || evCount > MAX_EVENTS) { message = "events.txt is malformed."; return false; }
     resetEvents();
+    dllClear();
     for (int i = 0; i < evCount; i++) {
         Event e;
         string service;

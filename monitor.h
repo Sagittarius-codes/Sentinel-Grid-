@@ -310,6 +310,31 @@ void historyPush(const string &action, int alertId, int oldStatus, int newStatus
 bool historyPop(HistoryNode &out);
 void historyClear();
 
+// ---------------- doubly linked list ----------------
+// A watch list of event indices. Each node knows both neighbours,
+// so the list can be walked forward and backward and a node can be
+// unlinked in O(1) once it has been found.
+struct DNode {
+    int eventIndex;
+    DNode *prev;
+    DNode *next;
+    explicit DNode(int idx) : eventIndex(idx), prev(NULL), next(NULL) {}
+};
+
+extern DNode *dllHead;
+extern DNode *dllTail;
+extern int dllCount;
+
+void dllClear();
+DNode *dllInsertFront(int eventIndex);
+DNode *dllInsertBack(int eventIndex);
+DNode *dllInsertAfter(int targetEventId, int eventIndex);
+DNode *dllInsertBefore(int targetEventId, int eventIndex);
+bool dllDeleteByEventId(int eventId);
+DNode *dllFindByEventId(int eventId);
+int dllForward(int out[]);
+int dllBackward(int out[]);
+
 // ---------------- investigation and analytics ----------------
 int collectEventsForIp(const string &ip, int out[]);            // chronological
 int collectSuspiciousTimeline(int out[]);                       // AVL order, suspicious only

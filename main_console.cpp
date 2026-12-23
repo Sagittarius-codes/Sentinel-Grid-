@@ -311,6 +311,120 @@ static void avlWindowAction() {
     printIndexedEvents(idx, n, "AVL in-order events from " + formatTime(start) + " to " + formatTime(end));
 }
 
+// ---------------- doubly linked list (watched events) ----------------
+static int dllAskEventIndex(const string &prompt) {
+    int id = askInt(prompt);
+    int idx = linearSearchEventById(id);
+    if (idx == -1) cout << "  No event with ID " << id << ".\n";
+    return idx;
+}
+
+static void dllShowAction(bool forward) {
+    if (dllCount == 0) { cout << "  The watch list is empty.\n"; return; }
+    int idx[MAX_EVENTS];
+    int n = forward ? dllForward(idx) : dllBackward(idx);
+    cout << "  Doubly linked list (" << (forward ? "head -> tail" : "tail -> head")
+         << ", " << n << " events)\n";
+    printEventHeader();
+    for (int i = 0; i < n; i++) printEventLine(events[idx[i]]);
+}
+
+static void dllInsertFrontAction() {
+    if (eventCount == 0) { cout << "  No events yet. Generate events first.\n"; return; }
+    int idx = dllAskEventIndex("  Event ID to watch at the front: ");
+    if (idx == -1) return;
+    if (dllInsertFront(idx)) cout << "  Inserted event " << events[idx].id << " at the front.\n";
+    else cout << "  Event is already in the watch list.\n";
+}
+
+static void dllInsertBackAction() {
+    if (eventCount == 0) { cout << "  No events yet. Generate events first.\n"; return; }
+    int idx = dllAskEventIndex("  Event ID to watch at the back: ");
+    if (idx == -1) return;
+    if (dllInsertBack(idx)) cout << "  Inserted event " << events[idx].id << " at the back.\n";
+    else cout << "  Event is already in the watch list.\n";
+}
+
+static void dllInsertAfterAction() {
+    if (dllCount == 0) { cout << "  The watch list is empty.\n"; return; }
+    int target = askInt("  Insert after event ID: ");
+    int idx = dllAskEventIndex("  New event ID: ");
+    if (idx == -1) return;
+    if (dllInsertAfter(target, idx)) cout << "  Inserted event " << events[idx].id << " after " << target << ".\n";
+    else cout << "  Target not found or event already watched.\n";
+}
+
+static void dllInsertBeforeAction() {
+    if (dllCount == 0) { cout << "  The watch list is empty.\n"; return; }
+    int target = askInt("  Insert before event ID: ");
+    int idx = dllAskEventIndex("  New event ID: ");
+    if (idx == -1) return;
+    if (dllInsertBefore(target, idx)) cout << "  Inserted event " << events[idx].id << " before " << target << ".\n";
+    else cout << "  Target not found or event already watched.\n";
+}
+
+static void dllDeleteAction() {
+    if (dllCount == 0) { cout << "  The watch list is empty.\n"; return; }
+    int id = askInt("  Event ID to remove: ");
+    if (dllDeleteByEventId(id)) cout << "  Removed event " << id << " from the watch list.\n";
+    else cout << "  Event " << id << " is not in the watch list.\n";
+}
+
+static void dllSearchAction() {
+    if (dllCount == 0) { cout << "  The watch list is empty.\n"; return; }
+    int id = askInt("  Event ID to search: ");
+    DNode *node = dllFindByEventId(id);
+    if (!node) { cout << "  Event " << id << " is not in the watch list.\n"; return; }
+    int fromHead = 1, fromTail = 1;
+    for (DNode *p = dllHead; p && p != node; p = p->next) fromHead++;
+    for (DNode *p = dllTail; p && p != node; p = p->prev) fromTail++;
+    cout << "  Found event " << id << " at position " << fromHead << " from the head and "
+         << fromTail << " from the tail.\n";
+    printEventHeader();
+    printEventLine(events[node->eventIndex]);
+}
+
+static void dllClearAction() {
+    int removed = dllCount;
+    dllClear();
+    cout << "  Cleared " << removed << " watched event(s).\n";
+}
+
+static void dllMenu() {
+    bool back = false;
+    while (!back) {
+        cout << "\n--- Doubly Linked List Menu (watched events: " << dllCount << ") ---\n";
+        cout << "1. Insert event at the front\n";
+        cout << "2. Insert event at the back\n";
+        cout << "3. Insert event after a given event ID\n";
+        cout << "4. Insert event before a given event ID\n";
+        cout << "5. Delete event by ID\n";
+        cout << "6. Search event by ID (position from both ends)\n";
+        cout << "7. Display forward (head -> tail)\n";
+        cout << "8. Display backward (tail -> head)\n";
+        cout << "9. Clear the list\n";
+        cout << "0. Back\n";
+        int choice;
+        if (!readInt("Choice: ", choice)) {
+            if (cin.eof()) return;             // input closed: leave the menu
+            continue;
+        }
+        switch (choice) {
+            case 1: dllInsertFrontAction(); break;
+            case 2: dllInsertBackAction(); break;
+            case 3: dllInsertAfterAction(); break;
+            case 4: dllInsertBeforeAction(); break;
+            case 5: dllDeleteAction(); break;
+            case 6: dllSearchAction(); break;
+            case 7: dllShowAction(true); break;
+            case 8: dllShowAction(false); break;
+            case 9: dllClearAction(); break;
+            case 0: back = true; break;
+            default: cout << "  Invalid option.\n";
+        }
+    }
+}
+
 static void eventMenu() {
     bool back = false;
     while (!back) {
@@ -328,6 +442,7 @@ static void eventMenu() {
         cout << "11. AVL time-index summary\n";
         cout << "12. Remove an event from the AVL time index\n";
         cout << "13. Events in a time window via AVL (in-order)\n";
+        cout << "14. Doubly linked list of watched events\n";
         cout << "0. Back\n";
         int choice;
         if (!readInt("Choice: ", choice)) continue;
@@ -345,6 +460,7 @@ static void eventMenu() {
             case 11: avlSummaryAction(); break;
             case 12: avlDeleteAction(); break;
             case 13: avlWindowAction(); break;
+            case 14: dllMenu(); break;
             case 0: back = true; break;
             default: cout << "  Invalid option.\n";
         }
@@ -1310,6 +1426,7 @@ int main() {
     queueClear();
     historyClear();
     alertHeapClear();
+    dllClear();
     cout << "Goodbye.\n";
     return 0;
 }

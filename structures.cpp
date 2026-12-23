@@ -1274,6 +1274,117 @@ void historyClear() {
     historyCount = 0;
 }
 
+// ===========================================================
+//  DOUBLY LINKED LIST (event watch list)
+//  Each node stores an event index plus prev/next pointers.
+//  Unlike the singly linked lists above, a node can be removed
+//  in O(1) without walking from the head again.
+// ===========================================================
+
+DNode *dllHead = NULL;
+DNode *dllTail = NULL;
+int dllCount = 0;
+
+void dllClear() {
+    DNode *p = dllHead;
+    while (p) {
+        DNode *next = p->next;
+        delete p;
+        p = next;
+    }
+    dllHead = dllTail = NULL;
+    dllCount = 0;
+}
+
+DNode *dllFindByEventId(int eventId) {
+    for (DNode *p = dllHead; p; p = p->next)
+        if (events[p->eventIndex].id == eventId) return p;
+    return NULL;
+}
+
+// A new node is only accepted for a real event that is not already watched.
+static bool dllAcceptable(int eventIndex) {
+    if (eventIndex < 0 || eventIndex >= eventCount) return false;
+    return dllFindByEventId(events[eventIndex].id) == NULL;
+}
+
+DNode *dllInsertFront(int eventIndex) {
+    if (!dllAcceptable(eventIndex)) return NULL;
+    DNode *node = new DNode(eventIndex);
+    node->next = dllHead;
+    if (dllHead) dllHead->prev = node;
+    else dllTail = node;
+    dllHead = node;
+    dllCount++;
+    trace("dll", "insertFront", "link", events[eventIndex].srcIp, eventIndex, dllCount);
+    return node;
+}
+
+DNode *dllInsertBack(int eventIndex) {
+    if (!dllAcceptable(eventIndex)) return NULL;
+    DNode *node = new DNode(eventIndex);
+    node->prev = dllTail;
+    if (dllTail) dllTail->next = node;
+    else dllHead = node;
+    dllTail = node;
+    dllCount++;
+    trace("dll", "insertBack", "link", events[eventIndex].srcIp, eventIndex, dllCount);
+    return node;
+}
+
+DNode *dllInsertAfter(int targetEventId, int eventIndex) {
+    DNode *target = dllFindByEventId(targetEventId);
+    if (!target || !dllAcceptable(eventIndex)) return NULL;
+    DNode *node = new DNode(eventIndex);
+    node->prev = target;
+    node->next = target->next;
+    if (target->next) target->next->prev = node;
+    else dllTail = node;
+    target->next = node;
+    dllCount++;
+    trace("dll", "insertAfter", "link", events[eventIndex].srcIp, eventIndex, dllCount);
+    return node;
+}
+
+DNode *dllInsertBefore(int targetEventId, int eventIndex) {
+    DNode *target = dllFindByEventId(targetEventId);
+    if (!target || !dllAcceptable(eventIndex)) return NULL;
+    DNode *node = new DNode(eventIndex);
+    node->next = target;
+    node->prev = target->prev;
+    if (target->prev) target->prev->next = node;
+    else dllHead = node;
+    target->prev = node;
+    dllCount++;
+    trace("dll", "insertBefore", "link", events[eventIndex].srcIp, eventIndex, dllCount);
+    return node;
+}
+
+bool dllDeleteByEventId(int eventId) {
+    DNode *p = dllFindByEventId(eventId);
+    if (!p) return false;
+    if (p->prev) p->prev->next = p->next;
+    else dllHead = p->next;
+    if (p->next) p->next->prev = p->prev;
+    else dllTail = p->prev;
+    trace("dll", "delete", "unlink", events[p->eventIndex].srcIp, p->eventIndex, dllCount - 1);
+    delete p;
+    dllCount--;
+    return true;
+}
+
+int dllForward(int out[]) {
+    int n = 0;
+    for (DNode *p = dllHead; p && n < MAX_EVENTS; p = p->next) out[n++] = p->eventIndex;
+    return n;
+}
+
+int dllBackward(int out[]) {
+    int n = 0;
+    for (DNode *p = dllTail; p && n < MAX_EVENTS; p = p->prev) out[n++] = p->eventIndex;
+    return n;
+}
+
 // ---------------- default simulated topology ----------------
 struct DefaultEdge { int a, b, latency; };
 
