@@ -1,21 +1,109 @@
-import { Button } from "@/components/ui/button"
+import { useState } from "react";
+import * as core from "@/sim/core";
+import { detect, generate, processQueue, runFullDemo } from "@/sim/store";
+import { useSim } from "@/hooks/use-sim";
+import { useToast } from "@/components/toast";
+import { Button } from "@/components/ui/button";
+import { DashboardPage } from "@/pages/dashboard";
+import { TopologyPage } from "@/pages/topology";
+import { EventsPage } from "@/pages/events";
+import { DetectionPage } from "@/pages/detection";
+import { AlertsPage } from "@/pages/alerts";
+import { InvestigationPage } from "@/pages/investigation";
+import { AnalyticsPage } from "@/pages/analytics";
+import { SystemPage } from "@/pages/system";
 
-export function App() {
-  return (
-    <div className="flex min-h-svh p-6">
-      <div className="flex max-w-md min-w-0 flex-col gap-4 text-sm leading-loose">
-        <div>
-          <h1 className="font-medium">Project ready!</h1>
-          <p>You may now add components and start building.</p>
-          <p>We&apos;ve already added the button component for you.</p>
-          <Button className="mt-2">Button</Button>
-        </div>
-        <div className="font-mono text-xs text-muted-foreground">
-          (Press <kbd>d</kbd> to toggle dark mode)
-        </div>
-      </div>
-    </div>
-  )
+interface PageDef {
+  key: string;
+  label: string;
+  title: string;
+  subtitle: string;
+  component: () => React.JSX.Element;
 }
 
-export default App
+const PAGES: PageDef[] = [
+  { key: "dashboard", label: "Dashboard", title: "Security operations overview", subtitle: "Live snapshot of the simulated network, alert queue and data-structure health", component: DashboardPage },
+  { key: "topology", label: "Topology", title: "Network topology", subtitle: "Module 1 · adjacency list, BFS, DFS, Dijkstra and Prim on the seeded 16-device network", component: TopologyPage },
+  { key: "events", label: "Events", title: "Event stream", subtitle: "Module 2 · 1,200 simulated events, FIFO queue, hash indexing, AVL time index and trie", component: EventsPage },
+  { key: "detection", label: "Detection", title: "Detection rules", subtitle: "Module 3 · six transparent rules, suspicious-indicator trie and duplicate suppression", component: DetectionPage },
+  { key: "alerts", label: "Alerts", title: "Alert queue & workflow", subtitle: "Module 4 · min-heap priority queue, analyst ring, status updates, undo and history stack", component: AlertsPage },
+  { key: "investigation", label: "Investigation", title: "Investigation", subtitle: "Module 5 · hash lookups, trie prefix search, adjacency neighbours, shortest paths, timeline & reports", component: InvestigationPage },
+  { key: "analytics", label: "Analytics", title: "Analytics & reports", subtitle: "Module 6 · charts, rankings, hourly/daily aggregates and text reports", component: AnalyticsPage },
+  { key: "system", label: "System", title: "System & persistence", subtitle: "Save/load state bundles, reset state and live runtime diagnostics", component: SystemPage },
+];
+
+// The world is initialised once before the first render, then the demo
+// pipeline is preloaded (topology + detection defaults, 1,200 events, queue
+// processing and a detection run) exactly like the Qt app's startup.
+if (core.state.rules.length === 0) {
+  core.initTopology();
+  core.initDetection();
+}
+if (core.state.events.length === 0) {
+  core.generateEvents(1200);
+  core.processEventQueue();
+  core.runDetection();
+}
+
+export default function App() {
+  useSim();
+  const toast = useToast();
+  const [pageIndex, setPageIndex] = useState(0);
+  const page = PAGES[pageIndex];
+  const PageComponent = page.component;
+  const s = core.state;
+
+  return (
+    <div className="flex h-svh overflow-hidden bg-background text-foreground">
+      <aside className="flex w-[224px] shrink-0 flex-col border-r border-border/60 bg-sidebar px-4 py-5">
+        <div className="flex items-center gap-2.5">
+          <div className="flex size-10 items-center justify-center rounded-xl bg-sky-500 text-sm font-extrabold text-[#03121e]">SG</div>
+          <div>
+            <div className="text-[17px] leading-tight font-extrabold tracking-tight text-slate-50">Sentinel Grid</div>
+            <div className="text-[10px] font-semibold text-slate-500">IDS SIMULATOR · WEB</div>
+          </div>
+        </div>
+
+        <div className="mt-7 mb-2 pl-1.5 text-[10px] font-bold tracking-[1px] text-slate-500">WORKSPACE</div>
+        <nav className="flex flex-col gap-1">
+          {PAGES.map((p, i) => (
+            <button key={p.key} onClick={() => setPageIndex(i)}
+              className={`rounded-lg border px-3 py-2 text-left text-[13px] transition-colors ${i === pageIndex
+                ? "border-sky-700/60 bg-sky-900/30 font-semibold text-sky-50"
+                : "border-transparent text-slate-400 hover:bg-slate-800/50 hover:text-slate-100"}`}>
+              {String(i + 1).padStart(2, "0")}&nbsp;&nbsp;{p.label}
+              {p.key === "alerts" && s.alerts.length > 0 && (
+                <span className="ml-1 text-[10px] text-amber-400">· {core.alertHeapSize()}</span>
+              )}
+            </button>
+          ))}
+        </nav>
+
+        <div className="flex-1" />
+        <Button variant="outline" size="sm" className="mb-4" onClick={() => toast(runFullDemo())}>▶ Run full demo</Button>
+        <div className="text-[10px] leading-relaxed text-slate-500">
+          Simulated data only<br />Seed 20261223u · 1,200 events<br />Core C++17 + TypeScript port · React 19
+        </div>
+      </aside>
+
+      <main className="flex min-w-0 flex-1 flex-col">
+        <header className="flex flex-wrap items-center gap-2 border-b border-border/60 px-5 py-3">
+          <div className="min-w-0 flex-1">
+            <h1 className="truncate text-2xl font-bold tracking-tight text-slate-50">{page.title}</h1>
+            <p className="truncate text-[13px] text-muted-foreground">{page.subtitle}</p>
+          </div>
+          <span className="rounded-lg border border-border/60 bg-[#0a1424] px-2.5 py-1.5 font-mono text-[11px] text-sky-200">
+            sim {s.simNow} min · {core.alertHeapSize()} open in PQ
+          </span>
+          <Button variant="outline" size="sm" onClick={() => { generate(); toast("Generated 1,200 deterministic events into the FIFO queue."); }}>Generate 1,200</Button>
+          <Button variant="outline" size="sm" onClick={() => { processQueue(); toast("Queue processed into hash table, AVL time index and trie."); }}>Process queue</Button>
+          <Button size="sm" onClick={() => { detect(); toast("Detection finished: priority queue rebuilt."); }}>Run detection</Button>
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto p-5">
+          <PageComponent />
+        </div>
+      </main>
+    </div>
+  );
+}

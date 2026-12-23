@@ -128,3 +128,43 @@
     @apply font-sans;
     }
 }
+/* Sentinel Grid SOC palette: deep navy panels, cyan accents.
+   Applied to :root as well so the app is always dark (the theme toggle only
+   switches between identical dark palettes). */
+:root, .dark {
+  --background: #070b14;
+  --foreground: #e8eef8;
+  --card: #0d1424;
+  --card-foreground: #e8eef8;
+  --popover: #0d1424;
+  --popover-foreground: #e8eef8;
+  --primary: #0ea5e9;
+  --primary-foreground: #03121e;
+  --secondary: #111b2e;
+  --secondary-foreground: #e8eef8;
+  --muted: #111b2e;
+  --muted-foreground: #8596b0;
+  --accent: #16243d;
+  --accent-foreground: #e8f6ff;
+  --destructive: #f87171;
+  --border: #1c2944;
+  --input: #1e2c47;
+  --ring: #38bdf8;
+  --chart-1: #38bdf8;
+  --chart-2: #22d3ee;
+  --chart-3: #fbbf24;
+  --chart-4: #fb7185;
+  --chart-5: #34d399;
+  --sidebar: #080d18;
+  --sidebar-foreground: #93a4bf;
+  --sidebar-primary: #0ea5e9;
+  --sidebar-primary-foreground: #03121e;
+  --sidebar-accent: #11243d;
+  --sidebar-accent-foreground: #e8f6ff;
+  --sidebar-border: #16223a;
+  --sidebar-ring: #38bdf8;
+}
+
+body {
+  background-color: var(--background);
+}
