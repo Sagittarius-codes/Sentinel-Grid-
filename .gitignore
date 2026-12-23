@@ -1,0 +1,20 @@
+# Build outputs
+*.exe
+*.o
+*.obj
+*.out
+
+# Runtime save files and generated reports (written to current working directory)
+/*.txt
+
+# Local test captures and temporary folders
+/test_outputs/
+/.tmp/
+
+# Course-provided materials kept locally (not part of the source repo)
+*.docx
+*.zip
+
+# Editor/IDE folders
+.vscode/
+.idea/
