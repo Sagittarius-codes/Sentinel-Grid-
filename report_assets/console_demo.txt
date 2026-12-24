@@ -1,0 +1,93 @@
+==========================================================
+  SENTINEL GRID - Cybersecurity Network Monitoring & IDS
+  Simulated data only. No real systems are contacted.
+==========================================================
+  Default topology loaded: 16 devices.
+  Detection rules and suspicious indicators loaded.
+
+--- Main Menu ---
+1. Network topology (Module 1)
+2. Events and indexes (Module 2)
+3. Suspicious activity detection (Module 3)
+4. Alert management (Module 4)
+5. Network investigation (Module 5)
+6. Security analytics (Module 6)
+7. System: save / load / settings
+8. Run full demonstration
+0. Exit
+Choice: 
+################################################################
+#  FULL DEMONSTRATION - simulated data only, no real systems    #
+################################################################
+
+==================== DEMO STEP 1/8: Fresh network, 1,200 events, queue processing ====================
+  Network: 16 devices, 18 links
+  Generated 1200 events; FIFO queue processed 1200 into hash table, AVL tree and tries.
+  Hash entries: 22 | AVL timestamp nodes: 1068 (height 10) | observed IP trie keys: 22
+
+==================== DEMO STEP 2/8: Shortest path before any failure ====================
+  ws-04 to web-server:
+  Path: ws-04 -> edge-switch-2 -> db-server -> web-server (6 ms)
+
+==================== DEMO STEP 3/8: Simulated link cut and alternative path ====================
+  Link db-server <-> web-server is now CUT.
+  ws-04 to web-server after the cut (Dijkstra skips the cut link):
+  Path: ws-04 -> edge-switch-2 -> core-router -> edge-switch-1 -> web-server (8 ms)
+  Link db-server <-> web-server restored.
+
+==================== DEMO STEP 4/8: Rule-based detection and alert prioritization ====================
+  Rules evaluated on 1200 events: 34 alerts created, 201 duplicates suppressed.
+  Severity totals: Low 2, Medium 3, High 28, Critical 1
+  Priority queue holds 34 open alerts. Top: #14 [Critical] R3 Connection flood from 198.51.100.23
+
+==================== DEMO STEP 5/8: Process alerts in priority order and update statuses ====================
+  Processed #14 [Critical] R3 Connection flood from 198.51.100.23 -> analyst Ayesha Khan (Investigating)
+  Processed #1 [High] R1 Suspicious IP indicator from 203.0.113.66 -> analyst Bilal Ahmed (Investigating)
+  Processed #2 [High] R2 Repeated failed logins from 203.0.113.66 -> analyst Sara Iqbal (Investigating)
+  Alert #14 marked Resolved at simulated minute 15
+  Alert #1 marked False Positive at simulated minute 30
+  Investigation history stack depth: 5. Next priority alert: #3 [High]
+
+==================== DEMO STEP 6/8: Investigate source IP 203.0.113.66 ====================
+  Hash lookup found 48 events for 203.0.113.66; suspicious trie match: yes
+  1083 D2 02:00 login_failed    Medium   203.0.113.66   10.0.2.10      external     web-server   
+  1089 D2 02:00 login_failed    Medium   203.0.113.66   10.0.2.10      external     web-server   
+  1081 D2 02:02 login_failed    Medium   203.0.113.66   10.0.2.10      external     web-server   
+  ... (45 more events in the event array)
+  Alerts linked to this IP: 16
+  Trie prefix search '198.51.100.' -> 1 observed IP(s): 198.51.100.23
+
+==================== DEMO STEP 7/8: Chronological suspicious timeline (AVL in-order) ====================
+  120 suspicious or restricted events in time order; first 5:
+    D2 02:00 id 1089 login_failed 203.0.113.66 -> 10.0.2.10
+    D2 02:00 id 1083 login_failed 203.0.113.66 -> 10.0.2.10
+    D2 02:02 id 1113 login_failed 203.0.113.66 -> 10.0.2.10
+    D2 02:02 id 1091 login_failed 203.0.113.66 -> 10.0.2.10
+    D2 02:02 id 1085 login_failed 203.0.113.66 -> 10.0.2.10
+
+==================== DEMO STEP 8/8: Analytics, reports and save ====================
+  Top alert-generating IPs (max heap):
+    1. 203.0.113.66 - 16 alerts
+    2. 192.0.2.77 - 8 alerts
+    3. 10.0.1.13 - 6 alerts
+    4. 198.51.100.23 - 4 alerts
+  Busiest devices by event volume (quick sort): web-server (269), db-server (200), mail-server (200), backup-server (180)
+  Average alert resolution time: 22 simulated minutes
+  Hourly activity 0-23: 47 49 90 62 52 42 39 41 55 53 47 55 46 47 88 41 56 44 48 38 36 35 43 46
+  Incident report saved: incident_203.0.113.66.txt
+  Weekly report saved: report_weekly.txt
+  State saved: Saved devices.txt, edges.txt, events.txt, rules.txt, blacklist.txt, alerts.txt
+
+#################### FULL DEMONSTRATION COMPLETE ####################
+
+--- Main Menu ---
+1. Network topology (Module 1)
+2. Events and indexes (Module 2)
+3. Suspicious activity detection (Module 3)
+4. Alert management (Module 4)
+5. Network investigation (Module 5)
+6. Security analytics (Module 6)
+7. System: save / load / settings
+8. Run full demonstration
+0. Exit
+Choice: Goodbye.
