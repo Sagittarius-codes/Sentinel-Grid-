@@ -43,6 +43,23 @@ export function DetectionPage() {
                 }}>
                 Apply rule changes
               </Button>
+              <Button variant="outline" size="sm"
+                title="Add a benign admin-pc → db-server SQL maintenance scenario and re-run detection; R4 flags it so you can investigate and mark it False Positive"
+                onClick={() => {
+                  const ok = act(() => {
+                    if (!core.addFalsePositiveScenario()) return false;
+                    core.initDetection();
+                    core.runDetection();
+                    return true;
+                  });
+                  if (!ok) {
+                    toast("Generate events first (Events → Generate 1,200 events), then run the false-positive demo.");
+                    return;
+                  }
+                  toast("False-positive demo: added routine admin-pc → db-server sql maintenance events (Day 7 09:00) and re-ran detection. An R4 High alert for 10.0.1.5 appears — investigate it, deduce it's authorized maintenance, then click 'Mark FP'.");
+                }}>
+                False-positive demo
+              </Button>
               <Button variant="destructive" size="sm"
                 onClick={() => { act(() => core.initDetection()); toast("Default rules, indicators and analyst ring restored; alerts cleared."); }}>
                 Restore defaults

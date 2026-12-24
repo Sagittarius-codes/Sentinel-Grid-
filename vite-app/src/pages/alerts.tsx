@@ -46,6 +46,17 @@ export function AlertsPage() {
       : `Alert #${updated.id} is now ${core.alertStatusName(status)}${status === core.ALERT_INVESTIGATING ? ` — analyst ${s.analysts[updated.analyst] ?? "unassigned"}` : ""}.`);
   };
 
+  const markFalsePositive = (alertIndex: number) => {
+    const a = s.alerts[alertIndex];
+    if (a.status === core.ALERT_FALSE_POSITIVE) return;
+    if (!act(() => core.updateAlertStatus(alertIndex, core.ALERT_FALSE_POSITIVE))) {
+      toast(`Could not mark alert #${a.id} as False Positive.`);
+      return;
+    }
+    setSelectedId(a.id);
+    toast(`Alert #${a.id} marked False Positive — closed and removed from the open priority queue.`);
+  };
+
   const history = useMemo(() => {
     const out: core.HistoryNode[] = [];
     for (let h = s.historyTop; h; h = h.next) out.push(h);
@@ -59,7 +70,7 @@ export function AlertsPage() {
           <span className="text-sm font-semibold">Priority queue</span>
           <span className="text-[11px] text-muted-foreground">
             {s.alerts.length === 0 ? "No alerts yet — run detection first."
-              : `${s.alerts.length} alerts · ${core.alertHeapSize()} open in PQ · ${statusCounts[core.ALERT_INVESTIGATING]} investigating · ${statusCounts[core.ALERT_RESOLVED] + statusCounts[core.ALERT_FALSE_POSITIVE]} closed · simulated clock ${s.simNow} min`}
+              : `${s.alerts.length} alerts · ${core.alertHeapSize()} open in PQ · ${statusCounts[core.ALERT_INVESTIGATING]} investigating · ${statusCounts[core.ALERT_RESOLVED] + statusCounts[core.ALERT_FALSE_POSITIVE]} closed (${statusCounts[core.ALERT_FALSE_POSITIVE]} false positive) · simulated clock ${s.simNow} min`}
           </span>
           <span className="flex-1" />
           <Button variant="outline" size="sm" onClick={() => {
@@ -102,7 +113,7 @@ export function AlertsPage() {
               <div className="max-h-[430px] overflow-auto rounded-lg border border-border/60">
                 <table className="w-full text-[11px]">
                   <thead className="sticky top-0 bg-card text-left text-muted-foreground">
-                    <tr><th className="px-2 py-1.5">#</th><th>Severity</th><th>Rule</th><th>Source IP</th><th>Event #</th><th>Event time</th><th>Status</th><th>Analyst</th></tr>
+                    <tr><th className="px-2 py-1.5">#</th><th>Severity</th><th>Rule</th><th>Source IP</th><th>Event #</th><th>Event time</th><th>Status</th><th>Analyst</th><th className="px-2 text-right">Quick action</th></tr>
                   </thead>
                   <tbody>
                     {rows.map((i) => {
@@ -117,10 +128,18 @@ export function AlertsPage() {
                           <td className="font-mono">{formatTime(a.time)}</td>
                           <td><Badge variant="outline" className={statusBg[a.status]}>{core.alertStatusName(a.status)}</Badge></td>
                           <td>{a.analyst < 0 ? "Unassigned" : s.analysts[a.analyst]}</td>
+                          <td className="px-2 text-right">
+                            <Button variant="ghost" size="sm" className="h-6 px-2 text-[10px] text-rose-300"
+                              disabled={a.status === core.ALERT_FALSE_POSITIVE}
+                              title="Mark this alert as a False Positive without selecting it first"
+                              onClick={(e) => { e.stopPropagation(); markFalsePositive(i); }}>
+                              {a.status === core.ALERT_FALSE_POSITIVE ? "FP ✓" : "Mark FP"}
+                            </Button>
+                          </td>
                         </tr>
                       );
                     })}
-                    {rows.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-muted-foreground">No alerts match the filters.</td></tr>}
+                    {rows.length === 0 && <tr><td colSpan={9} className="px-3 py-6 text-center text-muted-foreground">No alerts match the filters.</td></tr>}
                   </tbody>
                 </table>
               </div>

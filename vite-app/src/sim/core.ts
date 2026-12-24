@@ -1210,6 +1210,26 @@ export function processEventQueue(): number {
   return processed;
 }
 
+// Adds a tiny, clearly benign maintenance scenario (4 SQL service-access
+// events from the trusted admin-pc to db-server on Day 7 ~09:00). Rule R4
+// flags sql service access, so this produces one high-severity R4 alert that
+// an analyst can deduce is a false positive from the evidence: admin-pc (not
+// a ws-* host), not in the suspicious trie, routine short maintenance window.
+export function addFalsePositiveScenario(): boolean {
+  if (state.events.length === 0) return false;
+  const already = state.events.some((e) =>
+    e.srcDevice === "admin-pc" && e.dstDevice === "db-server" && e.service === "sql");
+  if (already) return true;
+  const offsets = [0, 1, 2, 4];
+  if (state.events.length + offsets.length > MAX_EVENTS) return false;
+  const base = 6 * MINUTES_PER_DAY + 540; // Day 7, 09:00
+  for (const off of offsets)
+    addEvent("10.0.1.5", "10.0.2.20", "admin-pc", "db-server", base + off, EV_SERVICE_ACCESS, "sql", SEV_MEDIUM);
+  mergeSortEvents();
+  rebuildIndexesFromEvents();
+  return true;
+}
+
 // ============================== detection =================================
 export function setRule(idx: number, name: string, desc: string, threshold: number, window: number, severity: number): void {
   state.rules[idx] = { id: idx + 1, name, description: desc, threshold, window, severity, enabled: true };
