@@ -121,8 +121,9 @@ function TreeViz({ nodes, active }: { nodes: TreeNodeSnap[]; active: string[] })
           return (
             <div
               key={n.id}
+              title={n.tip}
               className={cn(
-                "absolute flex size-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border font-mono text-xs transition-all duration-300",
+                "absolute flex h-9 min-w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border px-1.5 font-mono text-xs transition-all duration-300",
                 isActive
                   ? "border-neon bg-neon-soft text-neon shadow-[0_0_16px_var(--neon-soft)]"
                   : "border-border bg-card"

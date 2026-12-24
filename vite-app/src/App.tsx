@@ -13,14 +13,20 @@ import { AlertsPage } from "@/pages/alerts";
 import { InvestigationPage } from "@/pages/investigation";
 import { AnalyticsPage } from "@/pages/analytics";
 import { DryRunPage } from "@/pages/dryrun";
+import { LiveStructuresPage } from "@/pages/livestructures";
 import { SystemPage } from "@/pages/system";
+
+interface PageProps {
+  openDryRun?: (scenarioId: string) => void;
+  initialScenarioId?: string;
+}
 
 interface PageDef {
   key: string;
   label: string;
   title: string;
   subtitle: string;
-  component: () => React.JSX.Element;
+  component: (props: PageProps) => React.JSX.Element;
 }
 
 const PAGES: PageDef[] = [
@@ -32,6 +38,7 @@ const PAGES: PageDef[] = [
   { key: "investigation", label: "Investigation", title: "Investigation", subtitle: "Module 5 · hash lookups, trie prefix search, adjacency neighbours, shortest paths, timeline & reports", component: InvestigationPage },
   { key: "analytics", label: "Analytics", title: "Analytics & reports", subtitle: "Module 6 · charts, rankings, hourly/daily aggregates and text reports", component: AnalyticsPage },
   { key: "dryrun", label: "Dry run", title: "Data structure dry runs", subtitle: "Step-by-step or auto-run visualisations: AVL, trie, hash, heap, queue, stack, BFS and sorts", component: DryRunPage },
+  { key: "live", label: "Live structures", title: "Live data structures", subtitle: "Every structure rendered from current memory: adjacency list, event array, queue, hash, AVL, tries, heap, ring, stack", component: LiveStructuresPage },
   { key: "system", label: "System", title: "System & persistence", subtitle: "Save/load state bundles, reset state and live runtime diagnostics", component: SystemPage },
 ];
 
@@ -52,9 +59,16 @@ export default function App() {
   useSim();
   const toast = useToast();
   const [pageIndex, setPageIndex] = useState(0);
+  const [initialDryRunScenario, setInitialDryRunScenario] = useState<string | undefined>(undefined);
   const page = PAGES[pageIndex];
   const PageComponent = page.component;
   const s = core.state;
+
+  const openDryRun = (scenarioId: string) => {
+    setInitialDryRunScenario(scenarioId);
+    const idx = PAGES.findIndex((p) => p.key === "dryrun");
+    if (idx >= 0) setPageIndex(idx);
+  };
 
   return (
     <div className="scanlines flex h-svh overflow-hidden bg-background text-foreground">
@@ -106,7 +120,7 @@ export default function App() {
         </header>
 
         <div className="min-h-0 flex-1 overflow-y-auto p-5">
-          <PageComponent />
+          <PageComponent openDryRun={openDryRun} initialScenarioId={initialDryRunScenario} />
         </div>
       </main>
     </div>

@@ -16,6 +16,7 @@ export interface TreeNodeSnap {
   parent?: string
   order: number
   depth: number
+  tip?: string
 }
 
 export interface TrieNodeSnap {

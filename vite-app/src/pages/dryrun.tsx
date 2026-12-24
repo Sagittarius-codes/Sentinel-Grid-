@@ -21,8 +21,10 @@ const SPEEDS = [
   { label: "2×", ms: 320 },
 ];
 
-export function DryRunPage() {
-  const [scenarioId, setScenarioId] = useState(scenarios[0].id);
+export function DryRunPage({ initialScenarioId }: { initialScenarioId?: string } = {}) {
+  const [scenarioId, setScenarioId] = useState(
+    initialScenarioId && scenarios.some((s) => s.id === initialScenarioId) ? initialScenarioId : scenarios[0].id
+  );
   const [index, setIndex] = useState(0);
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState(SPEEDS[1].ms);
