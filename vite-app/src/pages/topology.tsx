@@ -176,7 +176,7 @@ export function TopologyPage() {
     const lines: string[] = [];
     let caption = "";
 
-    if (algo === 0 || algo === 1 || algo === 4) {
+    if (algo === 0 || algo === 1) {
       const n = algo === 1 ? core.graphDfs(src, order, parent) : core.graphBfs(src, hops, parent, order);
       if (n === 0) { toast("Nothing reachable from the source."); return; }
       const seen = new Set<number>();
@@ -191,17 +191,42 @@ export function TopologyPage() {
         lines.push(`BFS from ${s.devices[src].id} — visit order (queue, level by level):`, `  ${seq}`, "", "  Device            Hops");
         for (let i = 0; i < n; i++) lines.push(`  ${s.devices[order[i]].id.padEnd(16)} ${hops[order[i]]}`);
         caption = `BFS from ${s.devices[src].id} · ${n} device(s) reached`;
-      } else if (algo === 1) {
+      } else {
         lines.push(`DFS from ${s.devices[src].id} — recursive preorder:`, `  ${seq}`);
         caption = `DFS from ${s.devices[src].id} · ${n} device(s) reached`;
-      } else {
-        const disc = s.devices.map((d, i) => (seen.has(i) ? null : d.id + (d.online ? "" : " (offline)"))).filter(Boolean);
-        lines.push(`Connected to ${s.devices[src].id} (${seen.size}): ${[...seen].map((i) => s.devices[i].id).join(", ") || "none"}`);
-        lines.push(`Disconnected from ${s.devices[src].id}: ${disc.length ? disc.join(", ") : "none"}`);
-        caption = `Connectivity from ${s.devices[src].id} · ${seen.size} connected`;
       }
       const online = core.onlineDeviceCount();
       if (n < online) lines.push("", `${online - n} online device(s) not reachable from ${s.devices[src].id} (failed device or cut link).`);
+    } else if (algo === 4) {
+      // Enumerate all connected components among ONLINE devices (BFS from each unvisited node).
+      const compOf = new Array<number>(s.devices.length).fill(-1);
+      const comps: number[][] = [];
+      for (let i = 0; i < s.devices.length; i++) {
+        if (!s.devices[i].online || compOf[i] !== -1) continue;
+        const h = new Array(core.MAX_DEVICES).fill(-1);
+        const p = new Array(core.MAX_DEVICES).fill(-1);
+        const o = new Array(core.MAX_DEVICES).fill(0);
+        const n = core.graphBfs(i, h, p, o);
+        const comp: number[] = [];
+        for (let k = 0; k < n; k++) { comp.push(o[k]); compOf[o[k]] = comps.length; }
+        comps.push(comp);
+      }
+      // Highlight the selected source's component (BFS tree rooted at source).
+      const n = core.graphBfs(src, hops, parent, order);
+      if (n === 0) { toast("Nothing reachable from the source."); return; }
+      for (let i = 0; i < n; i++) {
+        const v = order[i];
+        nodes.add(v);
+        if (parent[v] >= 0) edges.add(edgeKey(parent[v], v));
+      }
+      lines.push(`Connected components among online devices: ${comps.length}`);
+      comps.forEach((c, idx) => {
+        const marker = c.includes(src) ? "  ← contains selected source" : "";
+        lines.push(`  C${idx + 1} [${c.length}]: ${c.map((v) => s.devices[v].id).join(", ")}${marker}`);
+      });
+      const offline = s.devices.filter((d) => !d.online).map((d) => d.id);
+      if (offline.length) lines.push(`Offline (excluded): ${offline.join(", ")}`);
+      caption = `Connected components · ${comps.length} component(s) · source in C${(compOf[src] ?? -1) + 1}`;
     } else if (algo === 2) {
       const dst = Math.min(dest, s.devices.length - 1);
       const dist: number[] = new Array(core.MAX_DEVICES).fill(-1);
