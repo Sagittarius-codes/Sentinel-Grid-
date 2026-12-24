@@ -1,8 +1,10 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { RotateCcw, ZoomIn, ZoomOut } from "lucide-react";
 import * as core from "@/sim/core";
 import { act } from "@/sim/store";
 import { useSim } from "@/hooks/use-sim";
 import { useToast } from "@/components/toast";
+import { cn } from "@/lib/utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,10 +25,36 @@ interface Result {
 
 const edgeKey = (a: number, b: number) => (a < b ? `${a}-${b}` : `${b}-${a}`);
 
+const MIN_ZOOM = 0.5;
+const MAX_ZOOM = 3;
+const ZOOM_STEP = 0.25;
+
+interface ZoomView {
+  zoom: number;
+  pan: { x: number; y: number };
+}
+
+const clampZoom = (z: number) => Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, z));
+
+const clampPan = (pan: { x: number; y: number }, zoom: number) => {
+  const maxX = 500 * (zoom - 1);
+  const maxY = 300 * (zoom - 1);
+  return {
+    x: Math.min(maxX, Math.max(-maxX, pan.x)),
+    y: Math.min(maxY, Math.max(-maxY, pan.y)),
+  };
+};
+
 export function TopologyPage() {
   useSim();
   const toast = useToast();
   const s = core.state;
+  const [view, setView] = useState<ZoomView>({ zoom: 1, pan: { x: 0, y: 0 } });
+  const viewRef = useRef(view);
+  const svgRef = useRef<SVGSVGElement>(null);
+  const dragRef = useRef<{ startX: number; startY: number; panX: number; panY: number } | null>(null);
+  const didDragRef = useRef(false);
+  const [dragging, setDragging] = useState(false);
   const [selected, setSelected] = useState(-1);
   const [algo, setAlgo] = useState(0);
   const [source, setSource] = useState(0);
@@ -51,6 +79,90 @@ export function TopologyPage() {
       return { x, y };
     });
   }, [s.devices]);
+
+  // ---- map zoom / pan ----
+  const applyView = (next: ZoomView) => {
+    viewRef.current = next;
+    setView(next);
+  };
+
+  // Zoom toward a viewBox point (defaults to the map centre). Pan is scaled
+  // with the zoom so the point under the cursor/centre stays put; below 100%
+  // the map centres itself again.
+  const zoomAt = (targetZoom: number, qx = 500, qy = 300) => {
+    const cur = viewRef.current;
+    const nz = clampZoom(targetZoom);
+    if (Math.abs(nz - cur.zoom) < 1e-4) return;
+    if (nz <= 1) {
+      applyView({ zoom: nz, pan: { x: 0, y: 0 } });
+      return;
+    }
+    const k = nz / cur.zoom;
+    const raw = {
+      x: qx - 500 - k * (qx - 500 - cur.pan.x),
+      y: qy - 300 - k * (qy - 300 - cur.pan.y),
+    };
+    applyView({ zoom: nz, pan: clampPan(raw, nz) });
+  };
+
+  const zoomBy = (delta: number) => zoomAt(viewRef.current.zoom + delta);
+  const resetZoom = () => applyView({ zoom: 1, pan: { x: 0, y: 0 } });
+
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault();
+      const rect = svg.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      const baseScale = Math.min(rect.width / 1000, rect.height / 600);
+      const offsetX = (rect.width - 1000 * baseScale) / 2;
+      const offsetY = (rect.height - 600 * baseScale) / 2;
+      const qx = (e.clientX - rect.left - offsetX) / baseScale;
+      const qy = (e.clientY - rect.top - offsetY) / baseScale;
+      zoomAt(viewRef.current.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), qx, qy);
+    };
+    svg.addEventListener("wheel", onWheel, { passive: false });
+    return () => svg.removeEventListener("wheel", onWheel);
+  }, []);
+
+  const onMapPointerDown = (e: ReactPointerEvent<SVGSVGElement>) => {
+    didDragRef.current = false;
+    if (viewRef.current.zoom <= 1 || e.button !== 0) return;
+    dragRef.current = {
+      startX: e.clientX,
+      startY: e.clientY,
+      panX: viewRef.current.pan.x,
+      panY: viewRef.current.pan.y,
+    };
+    setDragging(true);
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onMapPointerMove = (e: ReactPointerEvent<SVGSVGElement>) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const dxPx = e.clientX - d.startX;
+    const dyPx = e.clientY - d.startY;
+    if (Math.abs(dxPx) + Math.abs(dyPx) > 3) didDragRef.current = true;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const baseScale = Math.min(rect.width / 1000, rect.height / 600) || 1;
+    const z = viewRef.current.zoom;
+    applyView({
+      zoom: z,
+      pan: clampPan({ x: d.panX + dxPx / baseScale, y: d.panY + dyPx / baseScale }, z),
+    });
+  };
+
+  const onMapPointerEnd = (e: ReactPointerEvent<SVGSVGElement>) => {
+    if (!dragRef.current) return;
+    dragRef.current = null;
+    setDragging(false);
+    if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
+    // Let the click event that follows this pointerup see the drag flag, then
+    // clear it so later normal clicks select devices again.
+    window.setTimeout(() => { didDragRef.current = false; }, 0);
+  };
 
   const runAlgorithm = () => {
     if (s.devices.length === 0) { toast("No devices in the topology."); return; }
@@ -216,40 +328,78 @@ export function TopologyPage() {
             <Badge variant="outline">{selected >= 0 ? `Selected: ${s.devices[selected]?.id}` : "Click a device"}</Badge>
           </CardHeader>
           <CardContent>
-            <div className="overflow-hidden rounded-xl border border-border/60 bg-[radial-gradient(circle_at_top_left,#0b1526,#060d1a)]">
-              <svg viewBox="0 0 1000 600" className="h-[560px] w-full">
-                {links.map((l) => {
-                  const a = positions[l.a];
-                  const b = positions[l.b];
-                  if (!a || !b) return null;
-                  const highlighted = result?.edges.has(edgeKey(l.a, l.b));
-                  const cut = !l.active;
-                  return (
-                    <line key={`${l.a}-${l.b}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
-                      stroke={highlighted ? "#7dd3fc" : cut ? "#f87171" : "#29416a"}
-                      strokeWidth={highlighted ? 2.6 : 1.4}
-                      strokeDasharray={cut ? "5 5" : undefined} />
-                  );
-                })}
-                {s.devices.map((d, i) => {
-                  const p = positions[i];
-                  const color = TYPE_COLORS[d.type] ?? "#8596b0";
-                  const hl = result?.nodes.has(i);
-                  return (
-                    <g key={d.id} transform={`translate(${p.x - 55}, ${p.y - 26})`} onClick={() => setSelected(i)} className="cursor-pointer">
-                      <rect width={110} height={52} rx={10}
-                        fill={d.online ? "rgba(13,26,44,0.92)" : "#0f1726"}
-                        stroke={selected === i ? "#22d3ee" : hl ? "#7dd3fc" : d.online ? color : "#37465e"}
-                        strokeWidth={selected === i || hl ? 2.2 : 1.2}
-                        strokeDasharray={d.online ? undefined : "4 4"} />
-                      <rect x={8} y={8} width={4} height={36} rx={2} fill={d.online ? color : "#52627d"} />
-                      <text x={20} y={22} fontSize={11} fontWeight={600} fill={d.online ? "#edf5ff" : "#7f8fa8"}>{d.id.length > 13 ? `${d.id.slice(0, 12)}…` : d.id}</text>
-                      <text x={20} y={37} fontSize={9} fontFamily="monospace" fill={d.online ? "#8ba3c2" : "#f87171"}>{d.online ? d.ip : "OFFLINE"}</text>
-                      <circle cx={98} cy={14} r={3.5} fill={d.online ? "#34d399" : "#f87171"} />
-                    </g>
-                  );
-                })}
+            <div className="relative overflow-hidden rounded-xl border border-border/60 bg-[radial-gradient(circle_at_top_left,#0b1526,#060d1a)]">
+              <svg
+                ref={svgRef}
+                viewBox="0 0 1000 600"
+                className={cn(
+                  "h-[560px] w-full touch-none select-none",
+                  view.zoom > 1 && (dragging ? "cursor-grabbing" : "cursor-grab")
+                )}
+                onPointerDown={onMapPointerDown}
+                onPointerMove={onMapPointerMove}
+                onPointerUp={onMapPointerEnd}
+                onPointerCancel={onMapPointerEnd}
+              >
+                <g
+                  transform={`translate(${view.pan.x} ${view.pan.y}) translate(500 300) scale(${view.zoom}) translate(-500 -300)`}
+                >
+                  {links.map((l) => {
+                    const a = positions[l.a];
+                    const b = positions[l.b];
+                    if (!a || !b) return null;
+                    const highlighted = result?.edges.has(edgeKey(l.a, l.b));
+                    const cut = !l.active;
+                    return (
+                      <line key={`${l.a}-${l.b}`} x1={a.x} y1={a.y} x2={b.x} y2={b.y}
+                        stroke={highlighted ? "#7dd3fc" : cut ? "#f87171" : "#29416a"}
+                        strokeWidth={highlighted ? 2.6 : 1.4}
+                        strokeDasharray={cut ? "5 5" : undefined} />
+                    );
+                  })}
+                  {s.devices.map((d, i) => {
+                    const p = positions[i];
+                    const color = TYPE_COLORS[d.type] ?? "#8596b0";
+                    const hl = result?.nodes.has(i);
+                    return (
+                      <g key={d.id} transform={`translate(${p.x - 55}, ${p.y - 26})`} onClick={() => { if (!didDragRef.current) setSelected(i); }} className="cursor-pointer">
+                        <rect width={110} height={52} rx={10}
+                          fill={d.online ? "rgba(13,26,44,0.92)" : "#0f1726"}
+                          stroke={selected === i ? "#22d3ee" : hl ? "#7dd3fc" : d.online ? color : "#37465e"}
+                          strokeWidth={selected === i || hl ? 2.2 : 1.2}
+                          strokeDasharray={d.online ? undefined : "4 4"} />
+                        <rect x={8} y={8} width={4} height={36} rx={2} fill={d.online ? color : "#52627d"} />
+                        <text x={20} y={22} fontSize={11} fontWeight={600} fill={d.online ? "#edf5ff" : "#7f8fa8"}>{d.id.length > 13 ? `${d.id.slice(0, 12)}…` : d.id}</text>
+                        <text x={20} y={37} fontSize={9} fontFamily="monospace" fill={d.online ? "#8ba3c2" : "#f87171"}>{d.online ? d.ip : "OFFLINE"}</text>
+                        <circle cx={98} cy={14} r={3.5} fill={d.online ? "#34d399" : "#f87171"} />
+                      </g>
+                    );
+                  })}
+                </g>
               </svg>
+              <div className="absolute top-3 right-3 flex items-center gap-1 rounded-lg border border-border/60 bg-card/90 p-1 shadow-lg backdrop-blur">
+                <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0"
+                  onClick={() => zoomBy(-ZOOM_STEP)} disabled={view.zoom <= MIN_ZOOM + 1e-4}
+                  aria-label="Zoom out of topology" title="Zoom out">
+                  <ZoomOut className="size-3.5" />
+                </Button>
+                <span className="min-w-11 text-center font-mono text-[10px] text-muted-foreground">
+                  {Math.round(view.zoom * 100)}%
+                </span>
+                <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0"
+                  onClick={() => zoomBy(ZOOM_STEP)} disabled={view.zoom >= MAX_ZOOM - 1e-4}
+                  aria-label="Zoom into topology" title="Zoom in">
+                  <ZoomIn className="size-3.5" />
+                </Button>
+                <Button type="button" variant="ghost" size="sm" className="h-7 w-7 p-0"
+                  onClick={resetZoom} disabled={view.zoom === 1 && view.pan.x === 0 && view.pan.y === 0}
+                  aria-label="Reset topology zoom" title="Reset zoom">
+                  <RotateCcw className="size-3.5" />
+                </Button>
+              </div>
+              <p className="pointer-events-none absolute bottom-2 left-3 text-[10px] text-muted-foreground/80">
+                Scroll or use the buttons to zoom{view.zoom > 1 ? " · drag to pan" : ""}
+              </p>
             </div>
             {result && <p className="mt-2 text-xs font-medium text-sky-300">{result.caption}</p>}
           </CardContent>
