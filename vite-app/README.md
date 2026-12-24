@@ -26,6 +26,11 @@ npm run preview    # serve the built bundle
 npm run typecheck  # tsc --noEmit
 ```
 
+## Demo script
+
+For a presentation-ready walkthrough with exact clicks and expected numbers across all nine pages,
+see [`../docs/DEMO_SCRIPT.md`](../docs/DEMO_SCRIPT.md).
+
 ## Where things live
 
 ```

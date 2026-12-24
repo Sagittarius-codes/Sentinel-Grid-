@@ -118,3 +118,4 @@ is rebuilt from the loaded alerts.
 - [`docs/FLOWCHARTS.md`](docs/FLOWCHARTS.md) — Mermaid and ASCII flowcharts of the main flows
 - [`docs/TEST_CASES.md`](docs/TEST_CASES.md) — test plan with actual captured results
 - [`docs/USER_MANUAL.md`](docs/USER_MANUAL.md) — complete menu walkthrough and worked examples
+- [`docs/DEMO_SCRIPT.md`](docs/DEMO_SCRIPT.md) — verified click-by-click web GUI demo script covering all nine tabs in order
