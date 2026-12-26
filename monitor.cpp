@@ -241,9 +241,9 @@ int processEventQueue() {
     return processed;
 }
 
-// ===========================================================
+
 //  MODULE 3 - SUSPICIOUS ACTIVITY DETECTION
-// ===========================================================
+
 Rule rules[RULE_COUNT];
 int duplicateInterval = 5;
 string suspiciousList[MAX_INDICATORS];
@@ -528,9 +528,9 @@ int collectSuspiciousTimeline(int out[]) {
     return n;
 }
 
-// ===========================================================
+
 //  MODULE 6 - SECURITY ANALYTICS
-// ===========================================================
+
 int topAlertIps(RankItem out[], int maxOut) {
     RankItem heap[MAX_EVENTS];
     int n = 0;
@@ -599,9 +599,9 @@ int sortedAlertsBySeverity(int out[]) {
     return n;
 }
 
-// ===========================================================
+
 //  REPORTS (text files) AND PERSISTENCE
-// ===========================================================
+
 static string twoDigit(int n) {
     return (n < 10 ? "0" : "") + to_string(n);
 }
