@@ -1,10 +1,10 @@
 #include "monitor.h"
 
-// ===========================================================
+
 //  MODULE 1 - NETWORK TOPOLOGY GRAPH (adjacency list)
 //  Undirected weighted graph. Offline devices and inactive
 //  links are ignored by every traversal and shortest path.
-// ===========================================================
+
 
 Device devices[MAX_DEVICES];
 int deviceCount = 0;
@@ -303,10 +303,10 @@ string buildPath(int src, int dst, const int parent[]) {
     return out;
 }
 
-// ===========================================================
+
 //  MODULE 2 - HASH TABLE (separate chaining), TIME AVL,
 //  LINKED QUEUE, MERGE SORT, LINEAR / BINARY SEARCH
-// ===========================================================
+
 
 // ---------------- hash table ----------------
 HashEntry *hashTable[HASH_SIZE] = {NULL};
@@ -713,9 +713,9 @@ int linearSearchEventById(int id) {
     return -1;
 }
 
-// ===========================================================
+
 //  MODULE 3 - TRIE (IP-prefix matching)
-// ===========================================================
+
 TrieNode *ipTrie = NULL;
 TrieNode *suspiciousTrie = NULL;
 
@@ -849,10 +849,12 @@ static int countTrieKeys(TrieNode *n) {
 int trieNodeCount(TrieNode *root) { return countTrieNodes(root); }
 int trieKeyCount(TrieNode *root) { return countTrieKeys(root); }
 
-// ===========================================================
+
+
+
 //  MODULE 4 - ALERT PRIORITY QUEUE, RANK MAX-HEAP,
 //  ANALYST CIRCULAR QUEUE, HISTORY STACK, SORTS
-// ===========================================================
+
 
 // ---------------- alert min-heap (priority queue) ----------------
 static int alertHeap[MAX_ALERTS];
@@ -1082,12 +1084,14 @@ void historyClear() {
     historyCount = 0;
 }
 
-// ===========================================================
+
+
+
 //  DOUBLY LINKED LIST (event watch list)
 //  Each node stores an event index plus prev/next pointers.
 //  Unlike the singly linked lists above, a node can be removed
 //  in O(1) without walking from the head again.
-// ===========================================================
+
 
 DNode *dllHead = NULL;
 DNode *dllTail = NULL;
